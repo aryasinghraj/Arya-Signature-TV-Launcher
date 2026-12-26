@@ -184,9 +184,9 @@
          key line there at any verbosity, and a `getevent` MSC_SCAN is a different number, so the reliable route is
          a temporary `Log.d` in the helper's `onKeyEvent`: `getKeyCode()`, `getScanCode()`, `getDeviceId()`, read
          after a HOME_KEY_SERVICE=1 rebuild. Leave empty to omit. -->
+    <!-- Verified live on BT_RC833A_B4 (scan 240, HID 0x000c0055): Gear/Settings button. -->
     <integer-array name="settings_key_keycodes">
         <item>83</item>
-        <item>4077</item>
     </integer-array>
     <!-- What those Settings buttons open: false, the TV's Settings; true, a small glass panel at the top right
          with TV settings, Display, Network, Apps (re-enable an app) and Launcher settings, over whatever is on screen.
@@ -263,18 +263,16 @@
          "front:172:guide:com.vt.tv.tvcenter" makes the Hisense hengshan Live TV button open Live TV, then its guide,
          where the firmware hands KEYCODE_GUIDE (172) to the stock launcher and no app ever receives it. Leave empty
          to omit. -->
+    <!-- Empty until probed live via ADB (launcherx stays enabled and handles native app buttons). -->
     <string-array name="app_keys" translatable="false">
-        <item>190:com.google.android.youtube.tv</item>
-        <item>4062:com.netflix.ninja</item>
-        <item>4065:com.google.android.youtube.tv</item>
-        <item>4099:com.amazon.amazonvideo.livingroom</item>
     </string-array>
 
     <!-- Package of the stock launcher, for TVs whose firmware turns it back on after it was disabled. XGIMI's
          com.xgimi.xrmservice does, on every one of its remote keys, power included (docs/TROUBLESHOOTING.md).
          Whenever that launcher's home screen comes up anyway, HomeKeyService (HOME_KEY_SERVICE=1) sends the TV
          straight back here. A theme's config.json can set it too. Leave empty to omit. -->
-    <string name="stock_home_redirect" translatable="false"></string>
+    <!-- Preserve Google TV stock launcher (launcherx) so Google Assistant & native shortcut keys stay intact. -->
+    <string name="stock_home_redirect" translatable="false">com.google.android.apps.tv.launcherx</string>
 
     <!-- For TVs whose firmware opens the Live TV app (live_tv_package) by itself at every power-on, with no setting
          to change it (Changhong / Homwee boards start com.mediatek.wwtv.tvcenter from its own boot receiver, which

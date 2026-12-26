@@ -1,6 +1,6 @@
 {
   "name": "Arya Signature Edition",
-  "description": "Apple tvOS Liquid Glass transformation with consistent neutral focus, Control Center, Ambient Display, and MADE BY ARYA branding.",
+  "description": "Apple tvOS Liquid Glass transformation with neutral focus, Control Center, Ambient Display, Deep-Idle Sleep, MADE BY ARYA branding, and Google Assistant preserved via stock_home_redirect.",
   "background_color": "#07080B",
   "columns": 4,
   "rows_below_dock": 0,
@@ -17,15 +17,11 @@
   "show_greeting": true,
   "header_white": false,
   "app_library": true,
+  "stock_home_redirect": "com.google.android.apps.tv.launcherx",
   "settings_key_panel": true,
   "settings_button_panel": true,
-  "settings_key_keycodes": [83, 4077],
-  "app_keys": [
-    "190:com.google.android.youtube.tv",
-    "4062:com.netflix.ninja",
-    "4065:com.google.android.youtube.tv",
-    "4099:com.amazon.amazonvideo.livingroom"
-  ],
+  "settings_key_keycodes": [83],
+  "app_keys": [],
   "home_idle_clock_minutes": 5,
   "clock_wallpaper": true,
   "clock_wallpaper_dim": 78,
