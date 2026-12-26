@@ -15,6 +15,8 @@ import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextClock;
+import android.widget.TextView;
 
 import java.io.File;
 import java.time.LocalDateTime;
@@ -26,41 +28,39 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * The clock screensaver's scene (layout dream_clock): the thin clock and date on black over a slow ambient
- * glow. Every minute the clock drifts to a new spot and the glow shifts colour, so nothing burns in; a
- * ClockRefresh keeps its TextClocks current where Android would not.
- * Shared by ClockDream (the system screensaver) and ClockActivity (Home left idle).
+ * Always-On Ambient Display scene (Arya Signature Edition).
+ * Supports Minimal, Liquid Glass Card, and Editorial clock styles, optional Home wallpaper,
+ * optional local-provider weather line, MADE BY ARYA signature branding, and slow anti-burn-in drift.
+ * Shared by ClockDream (system screensaver) and ClockActivity (Home idle Ambient Display).
  */
 final class ClockScene {
 
     private static final long MOVE_MS = 60_000L;
-    /** The glow's colour change: 16 steps over 8 s. Animated per frame it redrew the full-screen gradient ~480 times. */
     private static final int GLOW_STEPS = 16;
     private static final long GLOW_STEP_MS = 500L;
-    /** Deep, low-brightness glow colours; the glow is drawn at partial alpha on black. */
-    private static final int[] PALETTE = {0xFF2B5CFF, 0xFF00A39A, 0xFF8A3FFC, 0xFFE0661B, 0xFFD6336C};
+    /** Subtle dark neutral-cool Liquid Glass tones for Ambient fallback when no wallpaper is shown. */
+    private static final int[] PALETTE = {0xFF1F2B3D, 0xFF1A222E, 0xFF232530, 0xFF182428};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private final View content;
+    private final TextClock clockView;
+    private final TextView weatherView;
+    private final TextView brandView;
+    private final TextView sleepStatusView;
     private final ClockRefresh clockRefresh;
     private final ImageView ambient;
     private final GradientDrawable glow;
+    private Context sceneContext;
     private int colorIndex;
     private int glowColor;
-    /** clock_wallpaper: a picture replaced the coloured glow. */
     private boolean wallpaperShown;
-    /** clock_glow false: plain black behind the clock, whether or not a picture shows. */
     private boolean glowOff;
-    /** wallpaper_true_color: decode the screensaver's picture in 32-bit colour, as Home does. */
     private boolean trueColor;
-    /** clock_wallpaper: the picture start() decodes, its darkening, and the resources to draw it with. */
     private File wallpaperFile;
     private int wallpaperShade;
     private Resources wallpaperRes;
-    /** One number per decode request: a result whose number is no longer the current one is dropped. Main thread only. */
     private int wallpaperGeneration;
-    /** clock_wallpaper with a collection: the pictures, how long each lasts, and how the next one is picked. */
     private List<File> rotation;
     private long rotationMs;
     private long shownMs;
@@ -74,13 +74,17 @@ final class ClockScene {
             moveClock();
             shiftGlow();
             advanceWallpaper();
+            updateSleepStatus();
             handler.postDelayed(this, MOVE_MS);
         }
     };
 
-    /** root is the inflated dream_clock layout. */
     ClockScene(View root) {
         content = root.findViewById(R.id.dreamContent);
+        clockView = root.findViewById(R.id.dreamClock);
+        weatherView = root.findViewById(R.id.dreamWeather);
+        brandView = root.findViewById(R.id.dreamBrand);
+        sleepStatusView = root.findViewById(R.id.dreamSleepStatus);
         clockRefresh = new ClockRefresh(content);
         ambient = root.findViewById(R.id.dreamAmbient);
         glow = new GradientDrawable();
@@ -98,6 +102,7 @@ final class ClockScene {
             placeClock();
             content.animate().alpha(1f).setDuration(1200).start();
         });
+        updateSleepStatus();
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, MOVE_MS);
         clockRefresh.start();
@@ -105,44 +110,34 @@ final class ClockScene {
     }
 
     void stop() {
-        handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
+        handler.removeCallbacksAndMessages(null);
         clockRefresh.stop();
         content.animate().cancel();
-        wallpaperGeneration++;   // a decode still running must not attach its picture to a stopped scene
+        wallpaperGeneration++;
     }
 
-    /**
-     * clock_wallpaper: put the picture Home is showing behind the clock, darkened by clock_wallpaper_dim, in
-     * place of the glow, and carry a collection's rotation on while the screensaver is up. Decoded off the main
-     * thread at screen size in RGB_565 (4 MB at 1080p), like Home's own; until then, or if it cannot be read,
-     * the glow stays, unless clock_glow is false.
-     * Call before start(), which starts the decode (again after a stop() that dropped an unfinished one).
-     */
     void useHomeWallpaper(Context ctx) {
+        sceneContext = ctx.getApplicationContext();
         Config cfg;
         try {
             cfg = Config.load(ctx);
         } catch (RuntimeException e) {
             return;
         }
-        // clock_glow false: plain black behind the clock (OLED); the clock itself still moves every minute.
+        applyAryaStyle(ctx);
+
         glowOff = !cfg.clockGlow;
         if (glowOff) ambient.setBackground(null);
-        if (!cfg.clockWallpaper) return;
-        // What Home plays, and Config puts the single wallpaper in it when a theme has no collection.
-        // Reading cfg.wallpaper first held the screensaver on wallpaper.jpg while Home rotated.
+
+        if (!AryaTheme.ambientWallpaper(ctx, cfg.clockWallpaper)) return;
         if (cfg.wallpapers.isEmpty()) {
             wallpaperFile = null;
         } else {
-            // Start on the picture Home is showing. WallpaperPlayer records it under the same
-            // preferences and the screensaver runs in the same process, so this is just a read.
             rotation = new ArrayList<>(cfg.wallpapers);
             String shown = ctx.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE)
                     .getString("image", "");
             File current = WallpaperRotation.find(rotation, shown);
             wallpaperFile = current != null ? current : rotation.get(0);
-            // Home only rotates while it is visible, so the screensaver carries the rotation on
-            // itself; without this it holds one picture for as long as it is up.
             rotationMs = cfg.wallpaperRotationMinutes * 60_000L;
             order = cfg.wallpaperOrder;
             moods = cfg.wallpaperMoods;
@@ -150,8 +145,61 @@ final class ClockScene {
             longitude = moods.isEmpty() ? "" : ctx.getString(R.string.longitude);
         }
         trueColor = cfg.wallpaperTrueColor;
-        wallpaperShade = (cfg.clockWallpaperDim * 255 / 100) << 24;
+        int dim = Math.max(70, Math.min(92, cfg.clockWallpaperDim));
+        wallpaperShade = (dim * 255 / 100) << 24;
         wallpaperRes = ctx.getResources();
+    }
+
+    private void applyAryaStyle(Context ctx) {
+        float density = ctx.getResources().getDisplayMetrics().density;
+        String style = AryaTheme.ambientStyle(ctx);
+        if (AryaTheme.STYLE_GLASS.equals(style)) {
+            content.setBackgroundResource(R.drawable.liquid_glass_ambient_card);
+            int pxH = Math.round(44 * density);
+            int pxV = Math.round(30 * density);
+            content.setPadding(pxH, pxV, pxH, pxV);
+            if (clockView != null) clockView.setTextSize(108f);
+        } else if (AryaTheme.STYLE_EDITORIAL.equals(style)) {
+            content.setBackground(null);
+            content.setPadding(0, 0, 0, 0);
+            if (clockView != null) {
+                clockView.setTextSize(138f);
+                clockView.setLetterSpacing(-0.06f);
+            }
+        } else {
+            content.setBackground(null);
+            content.setPadding(0, 0, 0, 0);
+            if (clockView != null) {
+                clockView.setTextSize(126f);
+                clockView.setLetterSpacing(-0.045f);
+            }
+        }
+
+        if (brandView != null) {
+            brandView.setText(AryaTheme.brandText(ctx));
+            brandView.setVisibility(AryaTheme.ambientBrand(ctx) ? View.VISIBLE : View.GONE);
+        }
+
+        if (weatherView != null) {
+            String weather = AryaTheme.ambientWeather(ctx) ? AryaTheme.cachedWeather(ctx) : "";
+            if (!weather.isEmpty()) {
+                weatherView.setText(weather);
+                weatherView.setVisibility(View.VISIBLE);
+            } else {
+                weatherView.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void updateSleepStatus() {
+        if (sleepStatusView == null || sceneContext == null) return;
+        if (SleepManager.isActive(sceneContext)) {
+            sleepStatusView.setText(sceneContext.getString(R.string.sleep_status_format,
+                    SleepManager.formatRemaining(sceneContext)));
+            sleepStatusView.setVisibility(View.VISIBLE);
+        } else {
+            sleepStatusView.setVisibility(View.GONE);
+        }
     }
 
     private void loadWallpaper() {
@@ -167,12 +215,10 @@ final class ClockScene {
             if (bmp == null) return;
             handler.post(() -> {
                 if (generation != wallpaperGeneration || wallpaperShown) {
-                    bmp.recycle();   // stopped meanwhile (or already shown): this picture was never attached
+                    bmp.recycle();
                     return;
                 }
                 wallpaperShown = true;
-                // As the image, not the background: a background is stretched to the view, so a picture of
-                // another shape than the screen would be distorted. centerCrop scales and crops it like Home.
                 ambient.setBackground(null);
                 ambient.setImageDrawable(new LayerDrawable(new Drawable[]{
                         new BitmapDrawable(res, bmp), new ColorDrawable(shade)}));
@@ -180,7 +226,6 @@ final class ClockScene {
         }, "clock-wallpaper").start();
     }
 
-    /** WallpaperPlayer's decode: sampled and scaled down to cover the screen, never bigger than 4K. */
     private static Bitmap decode(File file, int screenW, int screenH, boolean trueColor) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
@@ -202,31 +247,25 @@ final class ClockScene {
                 options.inTargetDensity = scale[1];
             }
             options.inPreferredConfig = trueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
-            // sRGB at decode time, as WallpaperPlayer: a colour-profiled photo would be converted every frame.
             options.inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
-            // Turned upright by the photo's EXIF orientation, which BitmapFactory ignores (WallpaperOrientation).
             return WallpaperOrientation.apply(BitmapFactory.decodeFile(file.getPath(), options), degrees);
         } catch (Exception | OutOfMemoryError failure) {
             return null;
         }
     }
 
-    /** Step to the next picture once its turn is up; the tick already runs every minute. */
     private void advanceWallpaper() {
         if (rotation == null || rotationMs <= 0 || rotation.size() < 2) return;
         shownMs += MOVE_MS;
         if (shownMs < rotationMs) return;
         shownMs = 0;
-        // The same pick as Home's, so a shuffled collection stays shuffled and wallpaper_moods still
-        // decides what may show at this hour.
         File next = WallpaperRotation.pick(playable(), wallpaperFile.getName(), order, random);
-        if (next.equals(wallpaperFile)) return;   // a mood group of one
+        if (next.equals(wallpaperFile)) return;
         wallpaperFile = next;
         wallpaperShown = false;
         loadWallpaper();
     }
 
-    /** WallpaperPlayer's filter: the pictures wallpaper_moods allows at this hour, or all of them. */
     private List<File> playable() {
         if (moods.isEmpty()) return rotation;
         LocalDateTime now = LocalDateTime.now();
@@ -242,13 +281,12 @@ final class ClockScene {
         }).start();
     }
 
-    /** A random spot that keeps the whole clock on screen, with the glow centred behind it. */
     private void placeClock() {
         View parent = (View) content.getParent();
         int maxX = Math.max(0, parent.getWidth() - content.getWidth());
         int maxY = Math.max(0, parent.getHeight() - content.getHeight());
-        float x = maxX * (0.1f + 0.8f * random.nextFloat());
-        float y = maxY * (0.1f + 0.8f * random.nextFloat());
+        float x = maxX * (0.14f + 0.72f * random.nextFloat());
+        float y = maxY * (0.14f + 0.72f * random.nextFloat());
         content.setX(x);
         content.setY(y);
         if (parent.getWidth() > 0 && parent.getHeight() > 0) {

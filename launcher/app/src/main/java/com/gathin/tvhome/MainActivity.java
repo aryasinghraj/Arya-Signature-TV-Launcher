@@ -126,7 +126,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private long idleClockMs;
     /** Back on Home opens ClockActivity (config.xml, back_opens_clock). */
     private boolean backOpensClock;
-    private final Runnable showIdleClock = () -> startActivity(new Intent(this, ClockActivity.class));
+    private final Runnable showIdleClock = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed || idleClockMs <= 0) return;
+            // Never interrupt active video/audio/cast playback.
+            if (IdlePowerManager.shouldSuppressIdle(MainActivity.this)) {
+                root.postDelayed(this, MINUTE_MS);
+                return;
+            }
+            startActivity(new Intent(MainActivity.this, ClockActivity.class));
+        }
+    };
+    private View volumeOverlay;
+    private android.widget.ImageView volumeOverlayIcon;
+    private android.widget.ProgressBar volumeOverlayBar;
+    private TextView volumeOverlayText;
+    private final Runnable hideVolumeOverlay = () -> {
+        if (volumeOverlay == null) return;
+        volumeOverlay.animate().alpha(0f).setDuration(260).withEndAction(() -> {
+            if (volumeOverlay != null) volumeOverlay.setVisibility(View.GONE);
+        }).start();
+    };
+    private static boolean startupGreetingShown;
+    private TextView brandBadge;
+    private int consistentAccent;
     private String liveTvAction;
     private String liveTvInputId;
     /** The app library is on (config.xml, app_library): only then can the tile menu take an app off Home. */
@@ -457,6 +481,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (festive) updateWifiLabel();
             sky.update();
             wallpaperPlayer.update();
+            if (SleepManager.isExpired(MainActivity.this)) {
+                SleepManager.clear(MainActivity.this);
+                IdlePowerManager.SleepResult res = IdlePowerManager.enterSleep(MainActivity.this);
+                if (res == IdlePowerManager.SleepResult.DISPLAY_DIMMED_FALLBACK) {
+                    GlassToast.show(MainActivity.this, getString(R.string.quick_sleep_unavailable), R.drawable.ic_sleep, Toast.LENGTH_LONG);
+                }
+            }
             handler.postDelayed(this, MINUTE_MS);
         }
     };
@@ -499,7 +530,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         festive = festival.active(LocalDate.now());
         liveTvPkg = cfg.liveTvPackage;
         homeIgnoreChannelKeys = cfg.homeIgnoreChannelKeys;
-        idleClockMs = cfg.homeIdleClockMinutes * MINUTE_MS;
+        idleClockMs = AryaTheme.ambientTimeoutMinutes(this, cfg.homeIdleClockMinutes) * MINUTE_MS;
         backOpensClock = cfg.backOpensClock;
         bootToLiveTv = cfg.bootToLiveTv;
         bootInputId = LaunchActions.inputId(cfg.launchActions.get(cfg.liveTvPackage));
@@ -529,15 +560,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
+        consistentAccent = AryaTheme.accentColor(this);
         if (festive) glass.setAccent(festival.accentColor());
+        else glass.setAccent(consistentAccent);
+        volumeOverlay = findViewById(R.id.volumeOverlay);
+        volumeOverlayIcon = findViewById(R.id.volumeOverlayIcon);
+        volumeOverlayBar = findViewById(R.id.volumeOverlayBar);
+        volumeOverlayText = findViewById(R.id.volumeOverlayText);
+        if (volumeOverlayBar != null) {
+            volumeOverlayBar.setProgressTintList(ColorStateList.valueOf(AryaTheme.uiAccentColor(this)));
+        }
         ambient = findViewById(R.id.ambient);
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
         // a fade renders it into a full-screen offscreen buffer first.
         ambient.forceHasOverlappingRendering(false);
-        ambientGlow = cfg.ambientGlow;
+        // Arya Signature Edition: never tint or shift wallpaper dominant color based on focused app.
+        ambientGlow = false;
         glowSnap = cfg.glowSnap;
-        appGlow = cfg.appGlow;
-        if (!ambientGlow) ambient.setVisibility(View.GONE);
+        appGlow = false;
+        ambient.setVisibility(View.GONE);
         heroName = findViewById(R.id.heroName);
         hero = findViewById(R.id.hero);
         // The hero is now a group (name, and the cinematic lines): without this every fade of the default
@@ -556,12 +597,33 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // still follows the dock.
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
         greeting = findViewById(R.id.greeting);
+        brandBadge = findViewById(R.id.brandBadge);
         clockBlock = findViewById(R.id.leftBlock);
         clockRefresh = new ClockRefresh(clockBlock);
         greetingColor = greeting.getCurrentTextColor();
-        if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
+        boolean showGreet = AryaTheme.showGreeting(this, cfg.showGreeting);
+        boolean showClock = AryaTheme.showClock(this);
+        boolean showBrand = AryaTheme.showBrand(this);
+        if (!showGreet) greeting.setVisibility(View.GONE);
+        if (brandBadge != null) {
+            brandBadge.setText(AryaTheme.brandText(this));
+            brandBadge.setVisibility(showBrand ? View.VISIBLE : View.GONE);
+        }
+        View aryaClockRow = findViewById(R.id.clockRow);
+        if (aryaClockRow != null) aryaClockRow.setVisibility(showClock ? View.VISIBLE : View.GONE);
+        if (!startupGreetingShown && AryaTheme.startupGreeting(this)) {
+            startupGreetingShown = true;
+            handler.postDelayed(() -> {
+                if (resumed) {
+                    GlassToast.show(this,
+                            getString(R.string.startup_welcome_format,
+                                    currentGreetingWord(), AryaTheme.brandText(this)),
+                            0, Toast.LENGTH_LONG);
+                }
+            }, 900);
+        }
         // Keep the other header layouts as designed: their extra lines change the block's centre.
-        if (!cfg.showGreeting && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
+        if (!showGreet && !showBrand && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
                 && !cfg.topMenu && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
             centerCompactHeader();
         }
@@ -862,8 +924,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnSettings.setOnClickListener(v -> {
             if (launcherSettingsButton) startActivityForResult(
                     new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
-            // settings_button_panel: the on-screen button opens the same quick panel as settings_key_panel's keys.
-            else if (buttonPanel) open(new Intent(this, QuickSettingsActivity.class));
+            else if (buttonPanel) {
+                GlassBackdrop.blurView(root, true);
+                open(new Intent(this, QuickSettingsActivity.class));
+            }
             else open(systemIntent(Settings.ACTION_SETTINGS));
         });
         btnReorder = findViewById(R.id.btnReorder);
@@ -1141,6 +1205,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return;
         }
         restartIdleClock();
+        // Restore crisp unblurred backdrop after closing translucent Liquid Glass Control Center.
+        GlassBackdrop.blurView(root, false);
         promptsPaused = false;
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
@@ -1350,6 +1416,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         RemoteKeys.release(this);
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
+        handler.removeCallbacks(hideVolumeOverlay);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
         stopAmbientAnimation();
@@ -1498,7 +1565,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
-        if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
+        int keyCode = event.getKeyCode();
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+                || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE)
+                && event.getAction() == KeyEvent.ACTION_DOWN
+                && AryaTheme.volumeOverlayEnabled(this)) {
+            handler.postDelayed(this::showVolumeGlassOverlay, 40);
+        }
+        if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(keyCode)) return true;
         // Vendor keys (TCL Netflix button, 4062) never reach the key services, only the focused window, so their
         // "hold:" entries run here too or nowhere. Only while resumed: onPause releases Home's holds, and a DOWN
         // taken after that would arm one nothing releases.
@@ -1909,11 +1983,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         glassCardRect.set(r);
         glassTargetX = x;
         glassTargetY = y;
-        // Cinematic shelf: the highlight glows in the dock app's colour, plain white in the grid (and on the dock with
-        // cinematic_white_focus). app_glow: every tile. In a single row every tile is the dock's kind.
-        boolean coloured = (appGlow || cinematic && !cinematicWhiteFocus && (singleRow || position < COLUMNS)) && !festive;
-        int accent = coloured ? adapter.ambientColorAt(position) : 0;
-        if ((cinematic || appGlow) && !festive && accent != glassAccent) {
+        // Always use the consistent Arya Liquid Glass focus accent; never shift color per focused app.
+        int accent = festive ? festival.accentColor() : consistentAccent;
+        if (accent != glassAccent) {
             glassAccent = accent;
             glass.setAccent(accent);
         }
@@ -2811,17 +2883,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
-    private void updateGreeting() {
+    private String currentGreetingWord() {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        int res;
-        // Locale-specific day parts (app language on Android 13+).
-        // Indonesian: Pagi 00-10, Siang 10-15, Sore 15-18, Malam 18-24.
-        // Spain (es-ES) and Catalan: "Buenas tardes" into the evening; "Buenas noches" from 21.
-        // Latin American Spanish (es-MX, es-AR, …) keeps the default hours: evening strings are also
-        // «Buenas noches», and there «Buenas noches» from ~17 matches local use better than Spain's 21.
         Locale locale = getResources().getConfiguration().getLocales().get(0);
         String lang = locale.getLanguage();
         String country = locale.getCountry();
+        int res;
         if ("in".equals(lang) || "id".equals(lang)) {
             if (hour < 10) res = R.string.good_morning;
             else if (hour < 15) res = R.string.good_afternoon;
@@ -2833,7 +2900,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             else if (hour < 21) res = R.string.good_afternoon;
             else res = R.string.good_night;
         } else if ("da".equals(lang)) {
-            // Danish day parts: "Godmorgen" until 11, then "God formiddag" to noon.
             if (hour < 5) res = R.string.good_night;
             else if (hour < 11) res = R.string.good_morning;
             else if (hour < 12) res = R.string.good_forenoon;
@@ -2847,13 +2913,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             else if (hour < 22) res = R.string.good_evening;
             else res = R.string.good_night;
         }
+        return getString(res);
+    }
+
+    private void showVolumeGlassOverlay() {
+        if (volumeOverlay == null || !resumed) return;
+        android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
+        if (audio == null) return;
+        int max = Math.max(1, audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+        int cur = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+        boolean muted = audio.isStreamMute(android.media.AudioManager.STREAM_MUSIC) || cur == 0;
+        int pct = Math.round(cur * 100f / max);
+        volumeOverlayBar.setProgress(muted ? 0 : pct);
+        volumeOverlayText.setText(muted ? getString(R.string.quick_muted) : pct + "%");
+        volumeOverlayIcon.setImageResource(muted ? R.drawable.ic_volume_mute : R.drawable.ic_volume);
+        handler.removeCallbacks(hideVolumeOverlay);
+        volumeOverlay.animate().cancel();
+        volumeOverlay.setVisibility(View.VISIBLE);
+        if (volumeOverlay.getAlpha() < 1f) {
+            volumeOverlay.animate().alpha(1f).setDuration(140).start();
+        }
+        handler.postDelayed(hideVolumeOverlay, 2400);
+    }
+
+    private void updateGreeting() {
+        String word = currentGreetingWord();
         String festiveGreeting = festive ? festival.greetingText(getResources()) : "";
         if (!festiveGreeting.isEmpty()) {
             greeting.setText(festiveGreeting);
             greeting.setTextColor(liftTowardsWhite(festival.accentColor(), 0.25f));
         } else {
-            greeting.setText(greetingName.isEmpty() ? getString(res)
-                    : getString(R.string.greeting_with_name, getString(res), greetingName));
+            greeting.setText(greetingName.isEmpty() ? word
+                    : getString(R.string.greeting_with_name, word, greetingName));
             greeting.setTextColor(greetingColor);
         }
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
@@ -3443,7 +3534,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         try {
             startActivity(i);
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            GlassToast.show(this, R.string.not_available);
         }
     }
 

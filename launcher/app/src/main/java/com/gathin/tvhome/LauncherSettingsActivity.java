@@ -10,8 +10,8 @@ import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.widget.TextView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
@@ -19,11 +19,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Remote-friendly settings owned by the launcher; system settings stay one row away. */
+/** Unified Liquid Glass customization & settings owned by Arya Signature Edition. */
 public final class LauncherSettingsActivity extends Activity {
     @Override
     protected void attachBaseContext(android.content.Context base) {
-        super.attachBaseContext(LauncherLocale.wrap(base));   // locale
+        super.attachBaseContext(LauncherLocale.wrap(base));
     }
 
     static final String EXTRA_REORDER = "com.gathin.tvhome.extra.REORDER_FROM_SETTINGS";
@@ -34,15 +34,34 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
+    private final TextView[] accentChoices = new TextView[AryaTheme.ACCENT_IDS.length];
+    private final TextView[] ambientStyleChoices = new TextView[AryaTheme.AMBIENT_STYLES.length];
+
     private TextView wallpaperChoice;
+    private TextView greetingToggleChoice;
+    private TextView clockToggleChoice;
+    private TextView brandToggleChoice;
+    private TextView startupGreetingChoice;
+    private TextView ambientTimeoutChoice;
+    private TextView sleepTimeoutChoice;
+    private TextView ambientWallpaperChoice;
+    private TextView ambientBrandChoice;
+    private TextView ambientWeatherChoice;
+    private TextView volumeOverlayChoice;
+    private TextView notifOverlayChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
     private TextView openOnStartChoice;
+    private TextView standbyModeHint;
+
+    private Config baseConfig;
     private int columns;
     private int rowsBelowDock;
     private int dockOpacity;
     private String clockFormat;
+    private String accentPreset;
+    private String ambientStyle;
     private boolean animations;
     private boolean advancedEffects;
 
@@ -51,19 +70,26 @@ public final class LauncherSettingsActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_launcher_settings);
         choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
-        Config config = Config.load(this);
+        baseConfig = Config.load(this);
+
+        TextView brand = findViewById(R.id.settingsBrand);
+        brand.setText(AryaTheme.brandText(this));
+
         View reorderChoice = findViewById(R.id.reorderChoice);
-        reorderChoice.setVisibility(config.launcherSettingsButton ? View.VISIBLE : View.GONE);
+        reorderChoice.setVisibility(baseConfig.launcherSettingsButton ? View.VISIBLE : View.GONE);
         reorderChoice.setOnClickListener(v -> {
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_REORDER, true));
             finish();
         });
-        columns = config.columns;
-        rowsBelowDock = config.rowsBelowDock;
-        dockOpacity = config.dockOpacity;
-        clockFormat = config.clockFormat;
-        animations = config.animations;
-        advancedEffects = config.animations && config.advancedEffects;
+
+        columns = baseConfig.columns;
+        rowsBelowDock = baseConfig.rowsBelowDock;
+        dockOpacity = baseConfig.dockOpacity;
+        clockFormat = baseConfig.clockFormat;
+        accentPreset = AryaTheme.accentPreset(this);
+        ambientStyle = AryaTheme.ambientStyle(this);
+        animations = baseConfig.animations;
+        advancedEffects = baseConfig.animations && baseConfig.advancedEffects;
 
         int[] ids = {R.id.columns4, R.id.columns5, R.id.columns6, R.id.columns7};
         for (int i = 0; i < ids.length; i++) {
@@ -101,6 +127,21 @@ public final class LauncherSettingsActivity extends Activity {
                 refresh();
             });
         }
+        int[] accentIds = {
+                R.id.accentSilver, R.id.accentIce, R.id.accentGold,
+                R.id.accentMint, R.id.accentCoral, R.id.accentViolet
+        };
+        for (int i = 0; i < accentIds.length; i++) {
+            final String preset = AryaTheme.ACCENT_IDS[i];
+            accentChoices[i] = findViewById(accentIds[i]);
+            accentChoices[i].setOnClickListener(v -> {
+                if (preset.equals(accentPreset)) return;
+                accentPreset = preset;
+                AryaTheme.setAccentPreset(this, preset);
+                changed();
+                refresh();
+            });
+        }
         int[] clockIds = {R.id.clockSystem, R.id.clock12, R.id.clock24};
         for (int i = 0; i < clockIds.length; i++) {
             final String value = CLOCK_FORMATS[i];
@@ -113,18 +154,130 @@ public final class LauncherSettingsActivity extends Activity {
                 refresh();
             });
         }
-        // Mirror text alignment without globally opting the launcher into RTL. Numeric rows
-        // still need explicit ordering in Android's no-supportsRtl compatibility mode.
-        if (getResources().getBoolean(R.bool.rtl_menu_bar))
+        int[] styleIds = {R.id.styleMinimal, R.id.styleGlass, R.id.styleEditorial};
+        for (int i = 0; i < styleIds.length; i++) {
+            final String style = AryaTheme.AMBIENT_STYLES[i];
+            ambientStyleChoices[i] = findViewById(styleIds[i]);
+            ambientStyleChoices[i].setOnClickListener(v -> {
+                if (style.equals(ambientStyle)) return;
+                ambientStyle = style;
+                choices.edit().putString(AryaTheme.KEY_AMBIENT_STYLE, style).apply();
+                changed();
+                refresh();
+            });
+        }
+
+        if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
             findViewById(android.R.id.content).setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        }
         if (getResources().getBoolean(R.bool.rtl_app_grid)) {
             reverseRow(columnChoices);
             reverseRow(rowChoices);
             reverseRow(dockChoices);
             reverseRow(clockChoices);
         }
+
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+
+        greetingToggleChoice = findViewById(R.id.greetingToggleChoice);
+        greetingToggleChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.showGreeting(this, baseConfig.showGreeting);
+            choices.edit().putBoolean(AryaTheme.KEY_SHOW_GREETING, next).apply();
+            changed();
+            refresh();
+        });
+
+        clockToggleChoice = findViewById(R.id.clockToggleChoice);
+        clockToggleChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.showClock(this);
+            choices.edit().putBoolean(AryaTheme.KEY_SHOW_CLOCK, next).apply();
+            changed();
+            refresh();
+        });
+
+        brandToggleChoice = findViewById(R.id.brandToggleChoice);
+        brandToggleChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.showBrand(this);
+            choices.edit().putBoolean(AryaTheme.KEY_SHOW_BRAND, next).apply();
+            changed();
+            refresh();
+        });
+
+        startupGreetingChoice = findViewById(R.id.startupGreetingChoice);
+        startupGreetingChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.startupGreeting(this);
+            choices.edit().putBoolean(AryaTheme.KEY_STARTUP_GREETING, next).apply();
+            changed();
+            refresh();
+        });
+
+        ambientTimeoutChoice = findViewById(R.id.ambientTimeoutChoice);
+        ambientTimeoutChoice.setOnClickListener(v -> showTimeoutPicker(
+                R.string.ambient_timeout_label,
+                AryaTheme.AMBIENT_TIMEOUT_OPTIONS,
+                AryaTheme.ambientTimeoutMinutes(this, baseConfig.homeIdleClockMinutes),
+                R.string.off,
+                val -> {
+                    choices.edit().putInt(AryaTheme.KEY_AMBIENT_TIMEOUT, val).apply();
+                    changed();
+                    refresh();
+                }));
+
+        sleepTimeoutChoice = findViewById(R.id.sleepTimeoutChoice);
+        sleepTimeoutChoice.setOnClickListener(v -> showTimeoutPicker(
+                R.string.sleep_timeout_label,
+                AryaTheme.SLEEP_TIMEOUT_OPTIONS,
+                AryaTheme.sleepTimeoutMinutes(this),
+                R.string.never,
+                val -> {
+                    choices.edit().putInt(AryaTheme.KEY_SLEEP_TIMEOUT, val).apply();
+                    changed();
+                    refresh();
+                }));
+
+        standbyModeHint = findViewById(R.id.standbyModeHint);
+
+        ambientWallpaperChoice = findViewById(R.id.ambientWallpaperChoice);
+        ambientWallpaperChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.ambientWallpaper(this, baseConfig.clockWallpaper);
+            choices.edit().putBoolean(AryaTheme.KEY_AMBIENT_WALLPAPER, next).apply();
+            changed();
+            refresh();
+        });
+
+        ambientBrandChoice = findViewById(R.id.ambientBrandChoice);
+        ambientBrandChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.ambientBrand(this);
+            choices.edit().putBoolean(AryaTheme.KEY_AMBIENT_BRAND, next).apply();
+            changed();
+            refresh();
+        });
+
+        ambientWeatherChoice = findViewById(R.id.ambientWeatherChoice);
+        ambientWeatherChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.ambientWeather(this);
+            choices.edit().putBoolean(AryaTheme.KEY_AMBIENT_WEATHER, next).apply();
+            changed();
+            refresh();
+        });
+
+        volumeOverlayChoice = findViewById(R.id.volumeOverlayChoice);
+        volumeOverlayChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.volumeOverlayEnabled(this);
+            choices.edit().putBoolean(AryaTheme.KEY_VOLUME_OVERLAY, next).apply();
+            changed();
+            refresh();
+        });
+
+        notifOverlayChoice = findViewById(R.id.notifOverlayChoice);
+        notifOverlayChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.notifOverlayEnabled(this);
+            choices.edit().putBoolean(AryaTheme.KEY_NOTIF_OVERLAY, next).apply();
+            changed();
+            refresh();
+        });
+
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
@@ -134,12 +287,13 @@ public final class LauncherSettingsActivity extends Activity {
             changed();
             refresh();
         });
+
         advancedChoice = findViewById(R.id.advancedChoice);
         advancedChoice.setOnClickListener(v -> {
             if (advancedEffects) {
                 setAdvanced(false);
             } else {
-                new AlertDialog.Builder(this)
+                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(R.string.advanced_effects)
                         .setMessage(R.string.advanced_effects_warning)
                         .setPositiveButton(R.string.enable, (dialog, which) -> setAdvanced(true))
@@ -147,34 +301,63 @@ public final class LauncherSettingsActivity extends Activity {
                         .show();
             }
         });
+
         openOnStartChoice = findViewById(R.id.openOnStartChoice);
-        if (config.openOnStartChoice) {
+        if (baseConfig.openOnStartChoice) {
             openOnStartChoice.setVisibility(View.VISIBLE);
             openOnStartChoice.setOnClickListener(v -> showOpenOnStartPicker());
         }
+
         followThemeChoice = findViewById(R.id.followThemeChoice);
         followThemeChoice.setOnClickListener(v -> {
             if (!hasOnTvChoices()) return;
-            choices.edit().remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
+            SharedPreferences.Editor ed = choices.edit()
+                    .remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                     .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY)
-                    .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
+                    .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY);
+            AryaTheme.clearAryaChoices(ed);
+            ed.commit();
             Config current = Config.load(this);
+            baseConfig = current;
             columns = current.columns;
             rowsBelowDock = current.rowsBelowDock;
             dockOpacity = current.dockOpacity;
             clockFormat = current.clockFormat;
+            accentPreset = AryaTheme.accentPreset(this);
+            ambientStyle = AryaTheme.ambientStyle(this);
             animations = current.animations;
             advancedEffects = current.animations && current.advancedEffects;
             changed();
             refresh();
         });
+
         findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
                 open(new Intent(this, HomeSettingsActivity.class)));
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
                 open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
+
         refresh();
-        if (config.launcherSettingsButton) reorderChoice.requestFocus();
+        if (baseConfig.launcherSettingsButton) reorderChoice.requestFocus();
         else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
+    }
+
+    private interface IntConsumer { void accept(int value); }
+
+    private void showTimeoutPicker(int titleRes, int[] options, int current, int zeroLabelRes, IntConsumer onPick) {
+        String[] labels = new String[options.length];
+        int checked = 0;
+        for (int i = 0; i < options.length; i++) {
+            labels[i] = options[i] == 0 ? getString(zeroLabelRes) : options[i] + " min";
+            if (options[i] == current) checked = i;
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(titleRes)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    onPick.accept(options[which]);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void reverseRow(TextView[] views) {
@@ -185,18 +368,16 @@ public final class LauncherSettingsActivity extends Activity {
 
     private void showWallpaperPicker() {
         File dir = Config.dir(this);
-        List<File> images = new java.util.ArrayList<>(WallpaperRotation.images(
+        List<File> images = new ArrayList<>(WallpaperRotation.images(
                 dir == null ? null : new File(dir, "wallpapers")));
-        // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
         File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
         if (single != null && single.isFile()) images.add(0, single);
         String[] labels = new String[images.size() + 1];
         for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
         labels[images.size()] = getString(R.string.wallpaper_none);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        int checked = "none".equals(current) ? images.size()
-                : indexOf(images, current);
-        new AlertDialog.Builder(this)
+        int checked = "none".equals(current) ? images.size() : indexOf(images, current);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(R.string.wallpaper_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
@@ -207,7 +388,7 @@ public final class LauncherSettingsActivity extends Activity {
                                 images.get(which).getName()).apply();
                     }
                     changed();
-                    Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
+                    GlassToast.show(this, R.string.wallpaper_applied);
                     refresh();
                 })
                 .setNeutralButton(R.string.wallpaper_theme_default, (dialog, which) -> {
@@ -219,7 +400,6 @@ public final class LauncherSettingsActivity extends Activity {
                 .show();
     }
 
-    /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
     private void showOpenOnStartPicker() {
         PackageManager pm = getPackageManager();
         List<String[]> apps = new ArrayList<>();
@@ -240,7 +420,7 @@ public final class LauncherSettingsActivity extends Activity {
             labels[i + 1] = apps.get(i)[0];
             if (apps.get(i)[1].equals(current)) checked = i + 1;
         }
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(R.string.open_on_start_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
@@ -255,7 +435,6 @@ public final class LauncherSettingsActivity extends Activity {
                 .show();
     }
 
-    /** The picked app's name, its package when it is gone, or Off. */
     private String openOnStartLabel() {
         String pkg = choices.getString(OpenOnStart.KEY, "");
         if (pkg.isEmpty()) return getString(R.string.off);
@@ -275,10 +454,6 @@ public final class LauncherSettingsActivity extends Activity {
         return -1;
     }
 
-    /**
-     * A choice was saved. Home rebuilds when it next resumes because the change count moved, whether these
-     * settings are left with Back or with the remote's Home button (which cancels the activity result).
-     */
     private void changed() {
         setResult(RESULT_OK);
         choices.edit().putLong(Config.SETTINGS_REVISION_KEY,
@@ -292,30 +467,54 @@ public final class LauncherSettingsActivity extends Activity {
         refresh();
     }
 
+    private String onOff(boolean v) {
+        return getString(v ? R.string.on : R.string.off);
+    }
+
     private void refresh() {
-        for (int i = 0; i < columnChoices.length; i++) {
-            columnChoices[i].setSelected(columns == i + 4);
-        }
-        for (int i = 0; i < rowChoices.length; i++) {
-            rowChoices[i].setSelected(rowsBelowDock == i);
-        }
-        for (int i = 0; i < dockChoices.length; i++) {
-            dockChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
-        }
-        for (int i = 0; i < clockChoices.length; i++) {
-            clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
-        }
-        animationsChoice.setText(getString(R.string.animations_state,
-                getString(animations ? R.string.on : R.string.off)));
-        advancedChoice.setText(getString(R.string.advanced_effects_state,
-                getString(advancedEffects ? R.string.on : R.string.off)));
-        advancedChoice.setEnabled(animations);
-        advancedChoice.setAlpha(animations ? 1f : 0.5f);
+        for (int i = 0; i < columnChoices.length; i++) columnChoices[i].setSelected(columns == i + 4);
+        for (int i = 0; i < rowChoices.length; i++) rowChoices[i].setSelected(rowsBelowDock == i);
+        for (int i = 0; i < dockChoices.length; i++) dockChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
+        for (int i = 0; i < accentChoices.length; i++) accentChoices[i].setSelected(AryaTheme.ACCENT_IDS[i].equals(accentPreset));
+        for (int i = 0; i < clockChoices.length; i++) clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
+        for (int i = 0; i < ambientStyleChoices.length; i++) ambientStyleChoices[i].setSelected(AryaTheme.AMBIENT_STYLES[i].equals(ambientStyle));
+
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
+
+        greetingToggleChoice.setText(getString(R.string.greeting_toggle_state,
+                onOff(AryaTheme.showGreeting(this, baseConfig.showGreeting))));
+        clockToggleChoice.setText(getString(R.string.clock_toggle_state, onOff(AryaTheme.showClock(this))));
+        brandToggleChoice.setText(getString(R.string.brand_state, onOff(AryaTheme.showBrand(this))));
+        startupGreetingChoice.setText(getString(R.string.startup_greeting_state, onOff(AryaTheme.startupGreeting(this))));
+
+        int ambMin = AryaTheme.ambientTimeoutMinutes(this, baseConfig.homeIdleClockMinutes);
+        ambientTimeoutChoice.setText(getString(R.string.ambient_timeout_label) + ": "
+                + (ambMin == 0 ? getString(R.string.off) : ambMin + " min"));
+
+        int sleepMin = AryaTheme.sleepTimeoutMinutes(this);
+        sleepTimeoutChoice.setText(getString(R.string.sleep_timeout_label) + ": "
+                + (sleepMin == 0 ? getString(R.string.never) : sleepMin + " min"));
+
+        standbyModeHint.setText(getString(R.string.deep_idle_hint, getString(
+                IdlePowerManager.canTriggerNativeStandby() ? R.string.standby_native : R.string.standby_dim_fallback)));
+
+        ambientWallpaperChoice.setText(getString(R.string.ambient_wallpaper_state,
+                onOff(AryaTheme.ambientWallpaper(this, baseConfig.clockWallpaper))));
+        ambientBrandChoice.setText(getString(R.string.ambient_brand_state, onOff(AryaTheme.ambientBrand(this))));
+        ambientWeatherChoice.setText(getString(R.string.ambient_weather_state, onOff(AryaTheme.ambientWeather(this))));
+
+        volumeOverlayChoice.setText(getString(R.string.volume_overlay_state, onOff(AryaTheme.volumeOverlayEnabled(this))));
+        notifOverlayChoice.setText(getString(R.string.notif_overlay_state, onOff(AryaTheme.notifOverlayEnabled(this))));
+
+        animationsChoice.setText(getString(R.string.animations_state, onOff(animations)));
+        advancedChoice.setText(getString(R.string.advanced_effects_state, onOff(advancedEffects)));
+        advancedChoice.setEnabled(animations);
+        advancedChoice.setAlpha(animations ? 1f : 0.5f);
+
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }
@@ -324,14 +523,15 @@ public final class LauncherSettingsActivity extends Activity {
         return choices.contains("columns") || choices.contains(Config.ROWS_BELOW_DOCK_KEY)
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY) || choices.contains(Config.DOCK_OPACITY_KEY)
-                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
+                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY)
+                || AryaTheme.hasAnyAryaChoice(choices);
     }
 
     private void open(Intent intent) {
         try {
             startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_LONG).show();
+            GlassToast.show(this, getString(R.string.not_available), 0, Toast.LENGTH_LONG);
         }
     }
 }

@@ -204,21 +204,42 @@
                 <!-- The header texts use gravity left, not start: the launcher lays out left to right
                      (no supportsRtl), and with start a right-to-left script such as Arabic would move to the
                      right edge of these full-width lines instead of staying under the clock. -->
-                <TextView
-                    android:id="@+id/greeting"
-                    android:gravity="left"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:layout_marginStart="4dp"
-                    android:textColor="#8CFFFFFF"
-                    android:textSize="12sp"
-                    android:fontFamily="@string/font_medium"
-                    android:letterSpacing="0.22"
-                    android:textAllCaps="true" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginStart="4dp">
+
+                    <TextView
+                        android:id="@+id/greeting"
+                        android:gravity="left"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:textColor="#99FFFFFF"
+                        android:textSize="12sp"
+                        android:fontFamily="@string/font_medium"
+                        android:letterSpacing="0.22"
+                        android:textAllCaps="true" />
+
+                    <TextView
+                        android:id="@+id/brandBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:singleLine="true"
+                        android:text="@string/made_by_arya"
+                        android:textColor="#73FFFFFF"
+                        android:textSize="10sp"
+                        android:fontFamily="@string/font_medium"
+                        android:letterSpacing="0.24"
+                        android:textAllCaps="true" />
+                </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/clockRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -431,4 +452,7 @@
         android:layout_height="10dp"
         android:alpha="0"
         android:importantForAccessibility="no" />
+
+    <!-- Unified Liquid Glass volume overlay shown on Home when adjusting volume -->
+    <include layout="@layout/overlay_volume_glass" />
 </FrameLayout>

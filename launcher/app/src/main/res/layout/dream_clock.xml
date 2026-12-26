@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screensaver (ClockDream): clock and date that drift around a black screen over an ambient glow. -->
+<!-- Always-On Ambient Display (Arya Signature Edition): Minimal / Liquid Glass / Editorial clock styles. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FF000000">
 
-    <!-- The glow is its background; clock_wallpaper puts the picture in it, cropped like Home's. -->
+    <!-- Optional darkened ambient wallpaper or subtle deep glow -->
     <ImageView
         android:id="@+id/dreamAmbient"
         android:layout_width="match_parent"
@@ -13,11 +13,20 @@
         android:scaleType="centerCrop"
         android:importantForAccessibility="no" />
 
+    <!-- Subtle dark atmospheric vignette keeping contrast rich and power draw low on QLED/OLED -->
+    <View
+        android:id="@+id/dreamScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#55000000"
+        android:importantForAccessibility="no" />
+
     <LinearLayout
         android:id="@+id/dreamContent"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -26,17 +35,20 @@
             android:baselineAligned="true">
 
             <TextClock
+                android:id="@+id/dreamClock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:format12Hour="h:mm"
                 android:format24Hour="HH:mm"
-                android:textColor="#E6FFFFFF"
-                android:textSize="120sp"
+                android:textColor="#F0FFFFFF"
+                android:textSize="126sp"
                 android:fontFamily="@string/font_extralight"
-                android:letterSpacing="-0.04"
+                android:letterSpacing="-0.045"
+                android:fontFeatureSettings="tnum"
                 android:includeFontPadding="false" />
 
             <TextClock
+                android:id="@+id/dreamAmPm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
@@ -50,16 +62,56 @@
         </LinearLayout>
 
         <TextClock
+            android:id="@+id/dreamDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_marginTop="4dp"
-            android:format12Hour="@string/date_format"
-            android:format24Hour="@string/date_format"
-            android:textColor="#8CFFFFFF"
+            android:layout_marginTop="6dp"
+            android:format12Hour="EEEE  ·  d MMMM"
+            android:format24Hour="EEEE  ·  d MMMM"
+            android:textColor="#A6FFFFFF"
             android:textSize="18sp"
             android:fontFamily="@string/font_regular"
-            android:letterSpacing="0.14"
+            android:letterSpacing="0.16"
+            android:textAllCaps="true" />
+
+        <!-- Optional local-provider weather line (never shows fake data) -->
+        <TextView
+            android:id="@+id/dreamWeather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#8CFFFFFF"
+            android:textSize="15sp"
+            android:fontFamily="@string/font_light"
+            android:letterSpacing="0.06"
+            android:visibility="gone" />
+
+        <!-- Subtle MADE BY ARYA signature branding -->
+        <TextView
+            android:id="@+id/dreamBrand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/made_by_arya"
+            android:textColor="#59FFFFFF"
+            android:textSize="11sp"
+            android:fontFamily="@string/font_medium"
+            android:letterSpacing="0.28"
             android:textAllCaps="true" />
     </LinearLayout>
+
+    <!-- Quiet low-opacity sleep countdown indicator in bottom right -->
+    <TextView
+        android:id="@+id/dreamSleepStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="42dp"
+        android:layout_marginBottom="32dp"
+        android:textColor="#59FFFFFF"
+        android:textSize="12sp"
+        android:fontFamily="@string/font_medium"
+        android:letterSpacing="0.12"
+        android:textAllCaps="true"
+        android:visibility="gone" />
 </FrameLayout>

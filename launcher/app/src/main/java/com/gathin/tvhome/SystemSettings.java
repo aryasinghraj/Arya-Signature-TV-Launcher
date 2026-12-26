@@ -24,9 +24,6 @@ final class SystemSettings {
         if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
         Intent vendor = vendorIntent(context);
         if (vendor != null) return vendor;
-        // Some firmware ships the AOSP TV settings app with no filter for the standard actions (HY300 Pro+
-        // projector, rk3566, Android 14): open its main screen directly. Not a vendor entry, so the Settings
-        // menu's "Native settings" row stays as it was.
         Intent aosp = new Intent().setComponent(AOSP_TV_SETTINGS);
         try {
             pm.getPackageInfo(AOSP_TV_SETTINGS.getPackageName(), 0);
@@ -39,16 +36,12 @@ final class SystemSettings {
     private static final ComponentName AOSP_TV_SETTINGS =
             new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings");
 
-    /** The first vendor settings entry from settings_fallback_components whose activity is installed, or null
-     *  when none is. China-market firmware keeps pages the AOSP TV settings has no row for -
-     *  Xiaomi's Account & Security, where the ADB switch lives - in the vendor's own settings app;
-     *  MainActivity's Settings menu offers it as "Native settings" while one is installed. */
+    /** First safe vendor settings entry from settings_fallback_components whose activity is exported, or null. */
     static Intent vendorIntent(Context context) {
         PackageManager pm = context.getPackageManager();
         for (String value : context.getResources().getStringArray(R.array.settings_fallback_components)) {
             ComponentName component = ComponentName.unflattenFromString(value);
             if (component == null) continue;
-            // Check the activity, not only its package: two TCL entries share com.tcl.settings.
             ActivityInfo info;
             try {
                 info = pm.getActivityInfo(component, 0);
@@ -68,15 +61,52 @@ final class SystemSettings {
     }
 
     /**
-     * The TV's display or picture settings. On Xiaomi sets, the AOSP DISPLAY_SETTINGS action resolves to
-     * an empty stub in DroidTvSettings; prefer Xiaomi's own PictureActivity where installed.
+     * The TV's display or picture settings. Checks Xiaomi's PictureActivity, TCL's PictureActivity,
+     * and finally standard Android DISPLAY_SETTINGS.
      */
     static Intent displayIntent(Context context) {
-        ComponentName xiaomi = new ComponentName("com.android.tv.settings",
-                "com.xiaomi.mitv.settings.picture.PictureActivity");
-        if (context.getPackageManager().resolveActivity(new Intent().setComponent(xiaomi), 0) != null) {
-            return new Intent().setComponent(xiaomi);
+        PackageManager pm = context.getPackageManager();
+        ComponentName[] candidates = {
+                new ComponentName("com.android.tv.settings", "com.xiaomi.mitv.settings.picture.PictureActivity"),
+                new ComponentName("com.tcl.settings", "com.tcl.settings.PictureActivity"),
+                new ComponentName("com.tcl.settings", "com.tcl.settings.ui.PictureActivity"),
+        };
+        for (ComponentName cn : candidates) {
+            try {
+                ActivityInfo info = pm.getActivityInfo(cn, 0);
+                if (info.exported) return new Intent().setComponent(cn);
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
         }
         return intent(context, Settings.ACTION_DISPLAY_SETTINGS);
+    }
+
+    /** Sound settings: tries standard SOUND_SETTINGS, then TCL sound panel, then general Settings. */
+    static Intent soundIntent(Context context) {
+        PackageManager pm = context.getPackageManager();
+        Intent standard = new Intent(Settings.ACTION_SOUND_SETTINGS);
+        ResolveInfo resolved = pm.resolveActivity(standard, PackageManager.MATCH_DEFAULT_ONLY);
+        if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
+        ComponentName[] candidates = {
+                new ComponentName("com.tcl.settings", "com.tcl.settings.SoundActivity"),
+                new ComponentName("com.tcl.settings", "com.tcl.settings.ui.SoundActivity"),
+        };
+        for (ComponentName cn : candidates) {
+            try {
+                ActivityInfo info = pm.getActivityInfo(cn, 0);
+                if (info.exported) return new Intent().setComponent(cn);
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+        }
+        return intent(context, Settings.ACTION_SETTINGS);
+    }
+
+    /** Bluetooth settings: standard action, or null if the TV exposes no Bluetooth settings screen. */
+    static Intent bluetoothIntent(Context context) {
+        PackageManager pm = context.getPackageManager();
+        Intent standard = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+        ResolveInfo resolved = pm.resolveActivity(standard, PackageManager.MATCH_DEFAULT_ONLY);
+        if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
+        return null;
     }
 }
