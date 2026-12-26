@@ -26,15 +26,13 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Apple tvOS-inspired Liquid Glass Control Center (Arya Signature Edition).
- * Opened by the physical Settings/Gear key or the Home Settings pill.
- * Every control executes a real supported Android/TCL action with safe fallbacks.
+ * Redesigned full-height Apple tvOS 26 Liquid Glass right-edge Control Center (Arya Signature Edition).
+ * Every tile executes a genuine Android/TCL system action — zero fake controls.
  */
 public final class QuickSettingsActivity extends Activity {
 
@@ -60,7 +58,7 @@ public final class QuickSettingsActivity extends Activity {
         panel = findViewById(R.id.panel);
         if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
             FrameLayout.LayoutParams pos = (FrameLayout.LayoutParams) panel.getLayoutParams();
-            pos.gravity = Gravity.TOP | Gravity.LEFT;
+            pos.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
             int inset = pos.getMarginEnd();
             pos.setMarginEnd(0);
             pos.setMargins(inset, pos.topMargin, 0, pos.bottomMargin);
@@ -76,7 +74,7 @@ public final class QuickSettingsActivity extends Activity {
         brand.setText(AryaTheme.brandText(this));
         brand.setVisibility(AryaTheme.showBrand(this) ? View.VISIBLE : View.GONE);
 
-        // Quick 2x2 tiles
+        // Hero 2x2 tiles
         View tileWifi = findViewById(R.id.tileWifi);
         View tileBt = findViewById(R.id.tileBluetooth);
         View tilePicture = findViewById(R.id.tilePicture);
@@ -94,7 +92,7 @@ public final class QuickSettingsActivity extends Activity {
         tilePicture.setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
         tileSound.setOnClickListener(v -> launchAndClose(SystemSettings.soundIntent(this)));
 
-        // Interactive live volume card
+        // Wide Volume capsule slider
         audio = getSystemService(AudioManager.class);
         View cardVolume = findViewById(R.id.cardVolume);
         volumeBar = findViewById(R.id.ccVolumeBar);
@@ -124,33 +122,31 @@ public final class QuickSettingsActivity extends Activity {
             return false;
         });
 
-        // Action rows
-        LinearLayout actionRows = findViewById(R.id.actionRows);
-        addRow(actionRows, R.drawable.ic_brightness, R.string.quick_brightness, getString(R.string.quick_brightness_hint),
-                () -> launchAndClose(SystemSettings.displayIntent(this)));
-        sleepStatusView = addRow(actionRows, R.drawable.ic_sleep, R.string.quick_sleep_timer,
-                SleepManager.formatRemaining(this), this::showSleepTimerDialog);
-        addRow(actionRows, R.drawable.ic_ambient, R.string.quick_ambient_display, "",
-                () -> launchAndClose(new Intent(this, ClockActivity.class)));
-        addRow(actionRows, R.drawable.ic_apps, R.string.quick_apps, getString(R.string.quick_apps_hint),
-                () -> launchAndClose(SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
-        addRow(actionRows, R.drawable.ic_info, R.string.quick_system_info, Build.MODEL,
-                this::showSystemInfoDialog);
-        addRow(actionRows, R.drawable.ic_home_settings, R.string.launcher_settings, "",
-                () -> launchAndClose(new Intent(this, MainActivity.class)
-                        .setAction(MainActivity.ACTION_LAUNCHER_SETTINGS)));
-        addRow(actionRows, R.drawable.ic_settings, R.string.tv_settings, "",
-                () -> launchAndClose(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
+        // Secondary 2x2 action tiles
+        sleepStatusView = findViewById(R.id.tileSleepStatus);
+        sleepStatusView.setText(SleepManager.formatRemaining(this));
+        findViewById(R.id.tileSleep).setOnClickListener(v -> showSleepTimerDialog());
+        findViewById(R.id.tileAmbient).setOnClickListener(v -> launchAndClose(new Intent(this, ClockActivity.class)));
+        findViewById(R.id.tileBrightness).setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
+        findViewById(R.id.tileApps).setOnClickListener(v -> launchAndClose(
+                SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
 
-        // Smooth Apple tvOS slide-in & fade entrance
-        float shift = 36f * getResources().getDisplayMetrics().density;
+        // Bottom utility glass chips
+        findViewById(R.id.chipCustomize).setOnClickListener(v -> launchAndClose(
+                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS)));
+        findViewById(R.id.chipSysInfo).setOnClickListener(v -> showSystemInfoDialog());
+        findViewById(R.id.chipTvSettings).setOnClickListener(v -> launchAndClose(
+                SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
+
+        // Smooth Apple tvOS right-edge drawer slide-in & fade
+        float shift = 72f * getResources().getDisplayMetrics().density;
         panel.setAlpha(0f);
-        panel.setTranslationX(shift);
+        panel.setTranslationX(getResources().getBoolean(R.bool.rtl_menu_bar) ? -shift : shift);
         panel.animate()
                 .alpha(1f)
                 .translationX(0f)
-                .setDuration(220)
-                .setInterpolator(new DecelerateInterpolator())
+                .setDuration(240)
+                .setInterpolator(new DecelerateInterpolator(1.6f))
                 .start();
 
         tileWifi.requestFocus();
@@ -163,6 +159,7 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         closeSmoothly();
     }
@@ -186,10 +183,7 @@ public final class QuickSettingsActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onPause() {
         super.onPause();
-        if (openDialog != null && openDialog.isShowing()) {
-            // Keep activity alive while our own AlertDialog holds focus.
-            return;
-        }
+        if (openDialog != null && openDialog.isShowing()) return;
         if (!closing) {
             finish();
             overridePendingTransition(0, android.R.anim.fade_out);
@@ -208,11 +202,11 @@ public final class QuickSettingsActivity extends Activity {
     private void closeSmoothly() {
         if (closing) return;
         closing = true;
-        float shift = 28f * getResources().getDisplayMetrics().density;
+        float shift = 60f * getResources().getDisplayMetrics().density;
         panel.animate()
                 .alpha(0f)
-                .translationX(shift)
-                .setDuration(150)
+                .translationX(getResources().getBoolean(R.bool.rtl_menu_bar) ? -shift : shift)
+                .setDuration(160)
                 .withEndAction(() -> {
                     finish();
                     overridePendingTransition(0, 0);
@@ -264,11 +258,8 @@ public final class QuickSettingsActivity extends Activity {
                 if (ssid != null && ssid.startsWith("\"") && ssid.endsWith("\"") && ssid.length() > 2) {
                     ssid = ssid.substring(1, ssid.length() - 1);
                 }
-                if (ssid != null && !ssid.isEmpty() && !"<unknown ssid>".equalsIgnoreCase(ssid)) {
-                    status.setText(ssid);
-                } else {
-                    status.setText(R.string.connected);
-                }
+                status.setText(ssid != null && !ssid.isEmpty() && !"<unknown ssid>".equalsIgnoreCase(ssid)
+                        ? ssid : getString(R.string.connected));
                 return;
             }
             status.setText(R.string.connected);
@@ -277,6 +268,7 @@ public final class QuickSettingsActivity extends Activity {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private void updateBluetoothTile(View tileBt) {
         TextView status = findViewById(R.id.tileBtStatus);
         Intent btIntent = SystemSettings.bluetoothIntent(this);
@@ -285,34 +277,18 @@ public final class QuickSettingsActivity extends Activity {
             tileBt.setAlpha(0.55f);
             return;
         }
+        tileBt.setAlpha(1f);
         try {
             BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
             if (adapter == null) {
-                status.setText(R.string.not_available);
-                tileBt.setAlpha(0.55f);
+                status.setText(R.string.manage_devices);
             } else {
                 status.setText(adapter.isEnabled() ? R.string.quick_bluetooth_on : R.string.quick_bluetooth_off);
             }
         } catch (SecurityException ignored) {
-            status.setText(R.string.settings);
+            // Android 12+ restricts reading adapter state without BLUETOOTH_CONNECT; opening native screen works directly.
+            status.setText(R.string.manage_devices);
         }
-    }
-
-    private TextView addRow(LinearLayout container, int icon, int title, String statusText, Runnable action) {
-        View row = getLayoutInflater().inflate(R.layout.item_input, container, false);
-        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
-        row.findViewById(R.id.dot).setVisibility(View.GONE);
-        TextView hint = row.findViewById(R.id.status);
-        if (statusText != null && !statusText.isEmpty()) {
-            hint.setText(statusText);
-            hint.setVisibility(View.VISIBLE);
-        } else {
-            hint.setVisibility(View.GONE);
-        }
-        row.setOnClickListener(v -> action.run());
-        container.addView(row);
-        return hint;
     }
 
     private void showSleepTimerDialog() {
@@ -328,7 +304,6 @@ public final class QuickSettingsActivity extends Activity {
                     SleepManager.setMinutes(this, minutes);
                     if (sleepStatusView != null) {
                         sleepStatusView.setText(SleepManager.formatRemaining(this));
-                        sleepStatusView.setVisibility(View.VISIBLE);
                     }
                     if (minutes == 0) {
                         GlassToast.show(this, R.string.quick_sleep_cancelled);

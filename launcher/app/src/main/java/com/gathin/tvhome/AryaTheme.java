@@ -25,6 +25,7 @@ final class AryaTheme {
     static final String KEY_WEATHER_TEXT = "arya_weather_cached_text";
     static final String KEY_VOLUME_OVERLAY = "arya_volume_overlay";
     static final String KEY_NOTIF_OVERLAY = "arya_notif_overlay";
+    static final String KEY_DEPTH_EFFECT = "arya_depth_effect";
 
     static final String DEFAULT_BRAND = "MADE BY ARYA";
 
@@ -121,7 +122,11 @@ final class AryaTheme {
     }
 
     static boolean startupGreeting(Context ctx) {
-        return prefs(ctx).getBoolean(KEY_STARTUP_GREETING, true);
+        return prefs(ctx).getBoolean(KEY_STARTUP_GREETING, false);
+    }
+
+    static boolean depthEffectEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_DEPTH_EFFECT, true);
     }
 
     static int ambientTimeoutMinutes(Context ctx, int fallback) {
@@ -202,7 +207,8 @@ final class AryaTheme {
                 .remove(KEY_AMBIENT_BRAND)
                 .remove(KEY_AMBIENT_WEATHER)
                 .remove(KEY_VOLUME_OVERLAY)
-                .remove(KEY_NOTIF_OVERLAY);
+                .remove(KEY_NOTIF_OVERLAY)
+                .remove(KEY_DEPTH_EFFECT);
     }
 
     static boolean hasAnyAryaChoice(SharedPreferences p) {
@@ -212,6 +218,7 @@ final class AryaTheme {
                 || p.contains(KEY_SLEEP_TIMEOUT)
                 || p.contains(KEY_AMBIENT_STYLE) || p.contains(KEY_AMBIENT_WALLPAPER)
                 || p.contains(KEY_AMBIENT_BRAND) || p.contains(KEY_AMBIENT_WEATHER)
-                || p.contains(KEY_VOLUME_OVERLAY) || p.contains(KEY_NOTIF_OVERLAY);
+                || p.contains(KEY_VOLUME_OVERLAY) || p.contains(KEY_NOTIF_OVERLAY)
+                || p.contains(KEY_DEPTH_EFFECT);
     }
 }

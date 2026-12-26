@@ -226,4 +226,9 @@
     <string name="sysinfo_standby">Deep-Idle Standby</string>
     <string name="close">Close</string>
     <string name="never">Never</string>
+    <string name="manage_devices">Pair &amp; manage</string>
+    <string name="launcher_settings_short">Customize</string>
+    <string name="quick_system_info_short">Sys Info</string>
+    <string name="tv_settings_short">TV Settings</string>
+    <string name="depth_effect_state">Wallpaper depth effect: %1$s</string>
 </resources>

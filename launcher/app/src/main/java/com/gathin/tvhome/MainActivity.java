@@ -148,9 +148,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (volumeOverlay != null) volumeOverlay.setVisibility(View.GONE);
         }).start();
     };
-    private static boolean startupGreetingShown;
     private TextView brandBadge;
     private int consistentAccent;
+    private DepthEffect depthEffect;
+    private ImageView depthOverlay;
     private String liveTvAction;
     private String liveTvInputId;
     /** The app library is on (config.xml, app_library): only then can the tile menu take an app off Home. */
@@ -556,6 +557,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
+        depthOverlay = findViewById(R.id.depthOverlay);
+        depthEffect = new DepthEffect();
+        File depthFile = (cfg.wallpaperEnabled && !cfg.wallpapers.isEmpty()) ? cfg.wallpapers.get(0) : cfg.wallpaper;
+        depthEffect.apply(depthFile, depthOverlay, AryaTheme.depthEffectEnabled(this));
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
@@ -611,17 +616,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         View aryaClockRow = findViewById(R.id.clockRow);
         if (aryaClockRow != null) aryaClockRow.setVisibility(showClock ? View.VISIBLE : View.GONE);
-        if (!startupGreetingShown && AryaTheme.startupGreeting(this)) {
-            startupGreetingShown = true;
-            handler.postDelayed(() -> {
-                if (resumed) {
-                    GlassToast.show(this,
-                            getString(R.string.startup_welcome_format,
-                                    currentGreetingWord(), AryaTheme.brandText(this)),
-                            0, Toast.LENGTH_LONG);
-                }
-            }, 900);
-        }
+        // Recurring welcome/startup popup removed; MADE BY ARYA branding remains cleanly in header & Ambient Display.
         // Keep the other header layouts as designed: their extra lines change the block's centre.
         if (!showGreet && !showBrand && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
                 && !cfg.topMenu && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
@@ -1419,6 +1414,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         handler.removeCallbacks(hideVolumeOverlay);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
+        if (depthEffect != null) depthEffect.cancel();
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();

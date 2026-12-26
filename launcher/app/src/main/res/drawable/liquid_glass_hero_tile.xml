@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating 22dp squircle Liquid Glass tile for Control Center. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient android:angle="270"
+                        android:startColor="#FAFFFFFF"
+                        android:endColor="#E8EEF5FC" />
+                    <corners android:radius="22dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="1.5dp" android:color="#FFFFFFFF" />
+                    <corners android:radius="22dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270"
+                android:startColor="#3DFFFFFF"
+                android:endColor="#1FFFFFFF" />
+            <stroke android:width="1dp" android:color="#66FFFFFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270"
+                android:startColor="#29FFFFFF"
+                android:endColor="#14FFFFFF" />
+            <stroke android:width="1dp" android:color="#30FFFFFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</selector>

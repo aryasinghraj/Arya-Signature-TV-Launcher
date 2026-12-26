@@ -13,14 +13,15 @@ import android.provider.Settings;
  *  from settings_fallback_components whose activity is installed (Xiaomi China, TCL / FFALCON, Fire OS), else the
  *  AOSP TV settings app's main screen where it is installed. */
 final class SystemSettings {
+    static final String ACTION_TV_ACCESSORIES = "com.android.tv.settings.ACCESSORIES_CONNECTED_DEVICES";
+    static final String TV_SETTINGS_PKG = "com.android.tv.settings";
+
     private SystemSettings() {}
 
     static Intent intent(Context context, String action) {
         PackageManager pm = context.getPackageManager();
         Intent standard = new Intent(action);
         ResolveInfo resolved = pm.resolveActivity(standard, PackageManager.MATCH_DEFAULT_ONLY);
-        // Fire OS resolves the standard actions to a CTS compliance stub that opens nothing;
-        // treat it as missing so the vendor fallback runs.
         if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
         Intent vendor = vendorIntent(context);
         if (vendor != null) return vendor;
@@ -34,7 +35,7 @@ final class SystemSettings {
     }
 
     private static final ComponentName AOSP_TV_SETTINGS =
-            new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings");
+            new ComponentName(TV_SETTINGS_PKG, "com.android.tv.settings.MainSettings");
 
     /** First safe vendor settings entry from settings_fallback_components whose activity is exported, or null. */
     static Intent vendorIntent(Context context) {
@@ -60,23 +61,17 @@ final class SystemSettings {
         return context.getPackageManager().resolveActivity(info, PackageManager.MATCH_DEFAULT_ONLY) != null ? info : null;
     }
 
-    /**
-     * The TV's display or picture settings. Checks Xiaomi's PictureActivity, TCL's PictureActivity,
-     * and finally standard Android DISPLAY_SETTINGS.
-     */
+    /** The TV's display or picture settings. Checks vendor PictureActivity entries, then DISPLAY_SETTINGS. */
     static Intent displayIntent(Context context) {
         PackageManager pm = context.getPackageManager();
         ComponentName[] candidates = {
-                new ComponentName("com.android.tv.settings", "com.xiaomi.mitv.settings.picture.PictureActivity"),
+                new ComponentName(TV_SETTINGS_PKG, "com.xiaomi.mitv.settings.picture.PictureActivity"),
                 new ComponentName("com.tcl.settings", "com.tcl.settings.PictureActivity"),
                 new ComponentName("com.tcl.settings", "com.tcl.settings.ui.PictureActivity"),
         };
         for (ComponentName cn : candidates) {
-            try {
-                ActivityInfo info = pm.getActivityInfo(cn, 0);
-                if (info.exported) return new Intent().setComponent(cn);
-            } catch (PackageManager.NameNotFoundException ignored) {
-            }
+            Intent resolved = exportedComponent(pm, cn);
+            if (resolved != null) return resolved;
         }
         return intent(context, Settings.ACTION_DISPLAY_SETTINGS);
     }
@@ -92,26 +87,52 @@ final class SystemSettings {
                 new ComponentName("com.tcl.settings", "com.tcl.settings.ui.SoundActivity"),
         };
         for (ComponentName cn : candidates) {
-            try {
-                ActivityInfo info = pm.getActivityInfo(cn, 0);
-                if (info.exported) return new Intent().setComponent(cn);
-            } catch (PackageManager.NameNotFoundException ignored) {
-            }
+            Intent found = exportedComponent(pm, cn);
+            if (found != null) return found;
         }
         return intent(context, Settings.ACTION_SETTINGS);
     }
 
-    /** Bluetooth settings: standard action, then Android TV Accessories screen, or null if absent. */
+    /**
+     * Bluetooth / Remotes & Accessories settings.
+     * Verified on TCL G10 Google TV 14: android.settings.BLUETOOTH_SETTINGS resolves to nothing,
+     * while com.android.tv.settings.ACCESSORIES_CONNECTED_DEVICES opens the native
+     * com.android.tv.settings/com.tcl.settings.accessories.AccessoriesActivity screen.
+     */
     static Intent bluetoothIntent(Context context) {
         PackageManager pm = context.getPackageManager();
-        Intent standard = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
-        ResolveInfo resolved = pm.resolveActivity(standard, PackageManager.MATCH_DEFAULT_ONLY);
-        if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
-        ComponentName tvAcc = new ComponentName("com.android.tv.settings",
-                "com.android.tv.settings.accessories.AccessoriesActivity");
+        String[] actions = {
+                ACTION_TV_ACCESSORIES,
+                Settings.ACTION_BLUETOOTH_SETTINGS,
+        };
+        for (String action : actions) {
+            Intent candidate = new Intent(action);
+            ResolveInfo resolved = pm.resolveActivity(candidate, PackageManager.MATCH_DEFAULT_ONLY);
+            if (resolved != null && resolved.activityInfo != null
+                    && !resolved.activityInfo.name.contains("CTSDummy")) {
+                return candidate;
+            }
+        }
+        ComponentName[] components = {
+                new ComponentName(TV_SETTINGS_PKG, "com.tcl.settings.accessories.AccessoriesActivity"),
+                new ComponentName(TV_SETTINGS_PKG, "com.android.tv.settings.accessories.AccessoriesActivity"),
+        };
+        for (ComponentName cn : components) {
+            Intent found = exportedComponent(pm, cn);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Pure helper for unit testing fallback ordering. */
+    static String[] bluetoothActionOrder() {
+        return new String[]{ACTION_TV_ACCESSORIES, Settings.ACTION_BLUETOOTH_SETTINGS};
+    }
+
+    private static Intent exportedComponent(PackageManager pm, ComponentName cn) {
         try {
-            ActivityInfo info = pm.getActivityInfo(tvAcc, 0);
-            if (info.exported) return new Intent().setComponent(tvAcc);
+            ActivityInfo info = pm.getActivityInfo(cn, 0);
+            if (info.exported) return new Intent().setComponent(cn);
         } catch (PackageManager.NameNotFoundException ignored) {
         }
         return null;

@@ -140,9 +140,10 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         }
         rect.bottom += namesRoom;
         if (lightGlass && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
-            // Subtle Apple tvOS Liquid Glass band: frosted dark-neutral translucency with a gentle top sheen.
-            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x2BFFFFFF, 0x0EFFFFFF,
+            // Refined Apple tvOS 26 Liquid Glass dock band: crisp frosted sheen with deep subtle base.
+            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x33FFFFFF, 0x10FFFFFF,
                     Shader.TileMode.CLAMP));
+            edge.setColor(0x47FFFFFF);
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
         }

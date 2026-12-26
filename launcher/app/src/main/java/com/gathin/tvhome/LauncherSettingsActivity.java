@@ -38,6 +38,7 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] ambientStyleChoices = new TextView[AryaTheme.AMBIENT_STYLES.length];
 
     private TextView wallpaperChoice;
+    private TextView depthEffectChoice;
     private TextView greetingToggleChoice;
     private TextView clockToggleChoice;
     private TextView brandToggleChoice;
@@ -179,6 +180,14 @@ public final class LauncherSettingsActivity extends Activity {
 
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+
+        depthEffectChoice = findViewById(R.id.depthEffectChoice);
+        depthEffectChoice.setOnClickListener(v -> {
+            boolean next = !AryaTheme.depthEffectEnabled(this);
+            choices.edit().putBoolean(AryaTheme.KEY_DEPTH_EFFECT, next).apply();
+            changed();
+            refresh();
+        });
 
         greetingToggleChoice = findViewById(R.id.greetingToggleChoice);
         greetingToggleChoice.setOnClickListener(v -> {
@@ -484,6 +493,8 @@ public final class LauncherSettingsActivity extends Activity {
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
+        depthEffectChoice.setText(getString(R.string.depth_effect_state,
+                onOff(AryaTheme.depthEffectEnabled(this))));
 
         greetingToggleChoice.setText(getString(R.string.greeting_toggle_state,
                 onOff(AryaTheme.showGreeting(this, baseConfig.showGreeting))));

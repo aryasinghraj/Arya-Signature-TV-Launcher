@@ -252,10 +252,14 @@
                         android:format12Hour="h:mm"
                         android:format24Hour="HH:mm"
                         android:textColor="#FFFFFFFF"
-                        android:textSize="52sp"
+                        android:textSize="54sp"
                         android:fontFamily="@string/font_light"
-                        android:letterSpacing="-0.04"
+                        android:letterSpacing="-0.045"
                         android:fontFeatureSettings="tnum"
+                        android:shadowColor="#80000000"
+                        android:shadowDx="0"
+                        android:shadowDy="4"
+                        android:shadowRadius="14"
                         android:includeFontPadding="false" />
 
                     <TextClock
@@ -444,6 +448,15 @@
                 android:descendantFocusability="afterDescendants" />
         </FrameLayout>
     </LinearLayout>
+
+    <!-- Subtle iOS/tvOS Depth Effect foreground band (shown only on suitable sky/horizon wallpapers). -->
+    <ImageView
+        android:id="@+id/depthOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
 
     <!-- The single floating glass highlight that springs between tiles. -->
     <com.gathin.tvhome.GlassView
