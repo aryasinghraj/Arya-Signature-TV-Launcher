@@ -46,8 +46,8 @@ final class GlassToast {
             Toast toast = new Toast(ctx.getApplicationContext());
             toast.setView(view);
             toast.setDuration(duration);
-            int topOffset = Math.round(32 * ctx.getResources().getDisplayMetrics().density);
-            toast.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, topOffset);
+            int bottomOffset = Math.round(32 * ctx.getResources().getDisplayMetrics().density);
+            toast.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, bottomOffset);
             toast.show();
         } catch (RuntimeException e) {
             Toast.makeText(ctx, message, duration).show();

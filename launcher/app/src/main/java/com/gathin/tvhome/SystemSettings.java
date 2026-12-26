@@ -101,12 +101,19 @@ final class SystemSettings {
         return intent(context, Settings.ACTION_SETTINGS);
     }
 
-    /** Bluetooth settings: standard action, or null if the TV exposes no Bluetooth settings screen. */
+    /** Bluetooth settings: standard action, then Android TV Accessories screen, or null if absent. */
     static Intent bluetoothIntent(Context context) {
         PackageManager pm = context.getPackageManager();
         Intent standard = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
         ResolveInfo resolved = pm.resolveActivity(standard, PackageManager.MATCH_DEFAULT_ONLY);
         if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
+        ComponentName tvAcc = new ComponentName("com.android.tv.settings",
+                "com.android.tv.settings.accessories.AccessoriesActivity");
+        try {
+            ActivityInfo info = pm.getActivityInfo(tvAcc, 0);
+            if (info.exported) return new Intent().setComponent(tvAcc);
+        } catch (PackageManager.NameNotFoundException ignored) {
+        }
         return null;
     }
 }

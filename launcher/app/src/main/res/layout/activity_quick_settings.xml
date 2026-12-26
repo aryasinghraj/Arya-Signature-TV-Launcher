@@ -27,19 +27,21 @@
             android:padding="18dp">
 
             <!-- Header -->
-            <RelativeLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 android:paddingStart="6dp"
                 android:paddingEnd="6dp"
+                android:paddingTop="2dp"
                 android:paddingBottom="14dp">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_alignParentStart="true"
-                    android:layout_centerVertical="true">
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -48,34 +50,34 @@
                         android:textColor="#FFFFFFFF"
                         android:textSize="22sp"
                         android:fontFamily="@string/font_medium"
-                        android:letterSpacing="-0.01" />
+                        android:letterSpacing="-0.01"
+                        android:includeFontPadding="false" />
 
                     <TextView
                         android:id="@+id/ccBrand"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="4dp"
                         android:text="@string/made_by_arya"
-                        android:textColor="#80FFFFFF"
+                        android:textColor="#99FFFFFF"
                         android:textSize="10sp"
                         android:fontFamily="@string/font_medium"
                         android:letterSpacing="0.22"
-                        android:textAllCaps="true" />
+                        android:textAllCaps="true"
+                        android:includeFontPadding="false" />
                 </LinearLayout>
 
                 <TextClock
                     android:id="@+id/ccClock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
                     android:format12Hour="h:mm a"
                     android:format24Hour="HH:mm"
                     android:textColor="#CCFFFFFF"
                     android:textSize="15sp"
                     android:fontFamily="@string/font_regular"
                     android:fontFeatureSettings="tnum" />
-            </RelativeLayout>
+            </LinearLayout>
 
             <!-- 2x2 Quick Tiles Grid -->
             <LinearLayout
