@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Subtle top cinematic scrim: keeps centered clock, date, MADE BY ARYA & top pills crisp over any wallpaper. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient android:angle="270"
+        android:startColor="#7A04070D"
+        android:centerColor="#3304070D"
+        android:endColor="#00000000" />
+</shape>

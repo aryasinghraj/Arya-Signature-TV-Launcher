@@ -1,32 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Full-height Apple tvOS 26 Liquid Glass right-edge Control Center drawer. -->
+<!-- Luminous translucent Apple tvOS Liquid Glass floating Control Center drawer. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Deep translucent frosted base -->
     <item>
         <shape android:shape="rectangle">
             <gradient android:angle="315"
-                android:startColor="#C4222730"
-                android:centerColor="#BA161920"
-                android:endColor="#CC0E1015" />
-            <corners android:radius="30dp" />
+                android:startColor="#802A3342"
+                android:centerColor="#6E1D2430"
+                android:endColor="#85151A24" />
+            <corners android:radius="32dp" />
         </shape>
     </item>
-    <!-- Soft diagonal specular glass reflection across upper third -->
+    <!-- Soft specular top glass reflection -->
     <item android:bottom="280dp">
         <shape android:shape="rectangle">
             <gradient android:angle="270"
-                android:startColor="#29FFFFFF"
-                android:centerColor="#0FFFFFFF"
+                android:startColor="#33FFFFFF"
+                android:centerColor="#12FFFFFF"
                 android:endColor="#00FFFFFF" />
-            <corners android:topLeftRadius="30dp" android:topRightRadius="30dp" />
+            <corners android:topLeftRadius="32dp" android:topRightRadius="32dp" />
         </shape>
     </item>
-    <!-- Hairline luminous glass rim -->
+    <!-- Crisp thin translucent white glass rim -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="1.2dp" android:color="#4AFFFFFF" />
-            <corners android:radius="30dp" />
+            <stroke android:width="1.2dp" android:color="#61FFFFFF" />
+            <corners android:radius="32dp" />
         </shape>
     </item>
 </layer-list>

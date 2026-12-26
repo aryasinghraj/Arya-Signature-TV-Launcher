@@ -559,8 +559,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         depthOverlay = findViewById(R.id.depthOverlay);
         depthEffect = new DepthEffect();
-        File depthFile = (cfg.wallpaperEnabled && !cfg.wallpapers.isEmpty()) ? cfg.wallpapers.get(0) : cfg.wallpaper;
-        depthEffect.apply(depthFile, depthOverlay, AryaTheme.depthEffectEnabled(this));
+        final boolean depthOn = AryaTheme.depthEffectEnabled(this);
+        final int wpDim = cfg.wallpaperDim;
+        wallpaperPlayer.setDisplayListener(file -> depthEffect.apply(file, depthOverlay, depthOn, wpDim));
+        File depthFile = wallpaperPlayer.currentFile();
+        if (depthFile == null && cfg.wallpaperEnabled && !cfg.wallpapers.isEmpty()) {
+            depthFile = cfg.wallpapers.get(0);
+        }
+        depthEffect.apply(depthFile, depthOverlay, depthOn, wpDim);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
@@ -617,15 +623,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View aryaClockRow = findViewById(R.id.clockRow);
         if (aryaClockRow != null) aryaClockRow.setVisibility(showClock ? View.VISIBLE : View.GONE);
         // Recurring welcome/startup popup removed; MADE BY ARYA branding remains cleanly in header & Ambient Display.
-        // Keep the other header layouts as designed: their extra lines change the block's centre.
-        if (!showGreet && !showBrand && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
-                && !cfg.topMenu && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
-            centerCompactHeader();
-        }
+        // Centered hero clock layout already positions greeting, MADE BY ARYA, date & clock symmetrically.
         if (cfg.headerWhite) {
-            // The clock's own white for the date and the line before it, instead of their dimmed whites.
             ((TextView) findViewById(R.id.date)).setTextColor(Color.WHITE);
-            findViewById(R.id.clockDivider).setBackgroundColor(Color.WHITE);
         }
         if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
             // Center Hebrew greetings over the numeric time, independent of a visible AM/PM label. The clock's row
@@ -666,11 +666,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         lunarOffset = Lunar.offsetFor(cfg.lunarUtcOffset, Locale.getDefault());
         if (lunar) lunarDate.setVisibility(View.VISIBLE);
         greetingName = cfg.greetingName;
-        if (cfg.dateBelowClock) moveDateBelowClock();
-        if (cfg.dateBelowClock && cfg.iconOnlyButtons && !cfg.topMenu
-                && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
-            alignDateBelowIconsWithClock();
-        }
+        // Centered iOS/tvOS Lock Screen clock keeps the date cleanly centered above the time; skip legacy left-shifts.
         if (shamsi) {
             shamsiDate.setVisibility(View.VISIBLE);
             TextView date = findViewById(R.id.date);

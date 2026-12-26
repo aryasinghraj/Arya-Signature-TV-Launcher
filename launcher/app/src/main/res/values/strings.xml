@@ -231,4 +231,12 @@
     <string name="quick_system_info_short">Sys Info</string>
     <string name="tv_settings_short">TV Settings</string>
     <string name="depth_effect_state">Wallpaper depth effect: %1$s</string>
+    <string name="designed_by_arya_footer">DESIGNED BY ARYA · TV OS</string>
+    <string name="cc_power">Power</string>
+    <string name="cc_ambient_short">Ambient</string>
+    <string name="cc_audio_output">Audio &amp; Sound</string>
+    <string name="cc_audio_subtitle">Sound settings</string>
+    <string name="cc_display_row">Display &amp; Picture</string>
+    <string name="cc_display_subtitle">Picture &amp; backlight</string>
+    <string name="cc_brightness_tv_hint">TV Picture</string>
 </resources>

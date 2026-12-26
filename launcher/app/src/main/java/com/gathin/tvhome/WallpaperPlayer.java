@@ -52,6 +52,18 @@ final class WallpaperPlayer {
     private boolean closed;
     private boolean loading;
     private String displayed = "";
+    private File displayedFile;
+    interface DisplayListener {
+        void onWallpaperShown(File file);
+    }
+    private DisplayListener displayListener;
+    void setDisplayListener(DisplayListener listener) {
+        this.displayListener = listener;
+        if (listener != null && displayedFile != null) listener.onWallpaperShown(displayedFile);
+    }
+    File currentFile() {
+        return displayedFile;
+    }
     /** wallpaper_captions: the shown picture's name from wallpapers/captions.txt; null when off or there are none. */
     private final TextView caption;
     private final Map<String, String> names;
@@ -117,6 +129,8 @@ final class WallpaperPlayer {
                 // The picture covers the whole screen: the root's plain colour under it is overdraw.
                 root.setBackground(null);
                 displayed = first.getName();
+                displayedFile = first;
+                if (displayListener != null) displayListener.onWallpaperShown(displayedFile);
                 showCaption(false);
                 long now = System.currentTimeMillis();
                 if (!displayed.equals(previous) && WallpaperRotation.clockSet(now)) {
@@ -199,6 +213,8 @@ final class WallpaperPlayer {
                 }
                 show(bitmap);
                 displayed = next.getName();
+                displayedFile = next;
+                if (displayListener != null) displayListener.onWallpaperShown(displayedFile);
                 showCaption(true);
                 long now = System.currentTimeMillis();
                 if ((!displayed.equals(previous) || changed == 0) && WallpaperRotation.clockSet(now)) {

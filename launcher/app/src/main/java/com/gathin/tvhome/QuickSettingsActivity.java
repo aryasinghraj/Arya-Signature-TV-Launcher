@@ -26,24 +26,37 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Redesigned full-height Apple tvOS 26 Liquid Glass right-edge Control Center (Arya Signature Edition).
- * Every tile executes a genuine Android/TCL system action — zero fake controls.
+ * Apple tvOS Liquid Glass right-edge Control Center (Arya Signature Edition).
+ * Matches the reference layout language with top-center clock, MADE BY ARYA header/footer,
+ * 4 circular connectivity buttons, sleek capsule rows, white Liquid Glass sliders with circular
+ * thumbs, and dual Power / Settings pills. Every control triggers a genuine Android/TCL action.
  */
 public final class QuickSettingsActivity extends Activity {
 
+    private static final int COLOR_DARK = 0xFF11141B;
+    private static final int COLOR_DARK_SUB = 0xB811141B;
+    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_SUB = 0xB3FFFFFF;
+    private static final int COLOR_ACTIVE_BLUE = 0xFF0A84FF;
+
     private AudioManager audio;
-    private ProgressBar volumeBar;
+    private SeekBar volumeBar;
     private TextView volumeValue;
     private ImageView volumeIcon;
+    private SeekBar brightnessBar;
+    private TextView brightnessValue;
+    private ImageView brightnessIcon;
     private TextView sleepStatusView;
     private View panel;
     private AlertDialog openDialog;
     private boolean closing;
+    private boolean wifiConnected;
+    private boolean btOn;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -71,34 +84,68 @@ public final class QuickSettingsActivity extends Activity {
         ClockFormat.apply(getWindow().getDecorView(), cfg.clockFormat);
 
         TextView brand = findViewById(R.id.ccBrand);
+        TextView footer = findViewById(R.id.ccFooter);
+        boolean showBrand = AryaTheme.showBrand(this);
         brand.setText(AryaTheme.brandText(this));
-        brand.setVisibility(AryaTheme.showBrand(this) ? View.VISIBLE : View.GONE);
+        brand.setVisibility(showBrand ? View.VISIBLE : View.GONE);
+        if (footer != null) footer.setVisibility(showBrand ? View.VISIBLE : View.GONE);
 
-        // Hero 2x2 tiles
+        // 4 Circular Connectivity Buttons
         View tileWifi = findViewById(R.id.tileWifi);
+        ImageView tileWifiIcon = findViewById(R.id.tileWifiIcon);
+        View tileInputs = findViewById(R.id.tileInputs);
+        ImageView tileInputsIcon = findViewById(R.id.tileInputsIcon);
         View tileBt = findViewById(R.id.tileBluetooth);
-        View tilePicture = findViewById(R.id.tilePicture);
-        View tileSound = findViewById(R.id.tileSound);
+        ImageView tileBtIcon = findViewById(R.id.tileBtIcon);
+        View tileAmbient = findViewById(R.id.tileAmbient);
+        ImageView tileAmbientIcon = findViewById(R.id.tileAmbientIcon);
 
-        updateNetworkTile();
-        updateBluetoothTile(tileBt);
+        updateNetworkTile(tileWifi, tileWifiIcon);
+        updateBluetoothTile(tileBt, tileBtIcon);
+
+        bindCircleFocus(tileWifi, tileWifiIcon, () -> wifiConnected);
+        bindCircleFocus(tileInputs, tileInputsIcon, () -> false);
+        bindCircleFocus(tileBt, tileBtIcon, () -> btOn);
+        bindCircleFocus(tileAmbient, tileAmbientIcon, () -> false);
 
         tileWifi.setOnClickListener(v -> launchAndClose(SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS)));
+        tileInputs.setOnClickListener(v -> launchAndClose(
+                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_VIEW_INPUTS)));
         tileBt.setOnClickListener(v -> {
             Intent bt = SystemSettings.bluetoothIntent(this);
             if (bt != null) launchAndClose(bt);
             else GlassToast.show(this, R.string.not_available);
         });
-        tilePicture.setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
-        tileSound.setOnClickListener(v -> launchAndClose(SystemSettings.soundIntent(this)));
+        tileAmbient.setOnClickListener(v -> launchAndClose(new Intent(this, ClockActivity.class)));
 
-        // Wide Volume capsule slider
+        // 3 Capsule Action Rows
+        View tileSound = findViewById(R.id.tileSound);
+        View tilePicture = findViewById(R.id.tilePicture);
+        View tileSleep = findViewById(R.id.tileSleep);
+        sleepStatusView = findViewById(R.id.tileSleepStatus);
+        sleepStatusView.setText(SleepManager.formatRemaining(this));
+
+        bindCapsuleFocus(tileSound, findViewById(R.id.tileSoundIcon),
+                findViewById(R.id.tileSoundLabel), findViewById(R.id.tileSoundSub),
+                findViewById(R.id.tileSoundChevron));
+        bindCapsuleFocus(tilePicture, findViewById(R.id.tilePictureIcon),
+                findViewById(R.id.tilePictureLabel), findViewById(R.id.tilePictureSub),
+                findViewById(R.id.tilePictureChevron));
+        bindCapsuleFocus(tileSleep, findViewById(R.id.tileSleepIcon),
+                findViewById(R.id.tileSleepLabel), sleepStatusView,
+                findViewById(R.id.tileSleepChevron));
+
+        tileSound.setOnClickListener(v -> launchAndClose(SystemSettings.soundIntent(this)));
+        tilePicture.setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
+        tileSleep.setOnClickListener(v -> showSleepTimerDialog());
+
+        // Volume Slider (real AudioManager control)
         audio = getSystemService(AudioManager.class);
         View cardVolume = findViewById(R.id.cardVolume);
         volumeBar = findViewById(R.id.ccVolumeBar);
         volumeValue = findViewById(R.id.ccVolumeValue);
         volumeIcon = findViewById(R.id.ccVolumeIcon);
-        volumeBar.setProgressTintList(ColorStateList.valueOf(AryaTheme.uiAccentColor(this)));
+        bindSliderFocus(cardVolume, volumeIcon, volumeValue);
         updateVolumeCard();
 
         cardVolume.setOnClickListener(v -> {
@@ -122,24 +169,40 @@ public final class QuickSettingsActivity extends Activity {
             return false;
         });
 
-        // Secondary 2x2 action tiles
-        sleepStatusView = findViewById(R.id.tileSleepStatus);
-        sleepStatusView.setText(SleepManager.formatRemaining(this));
-        findViewById(R.id.tileSleep).setOnClickListener(v -> showSleepTimerDialog());
-        findViewById(R.id.tileAmbient).setOnClickListener(v -> launchAndClose(new Intent(this, ClockActivity.class)));
-        findViewById(R.id.tileBrightness).setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
-        findViewById(R.id.tileApps).setOnClickListener(v -> launchAndClose(
-                SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
+        // Brightness Slider (reads real system value; honestly opens TCL Picture Settings if write restricted)
+        View cardBrightness = findViewById(R.id.cardBrightness);
+        brightnessBar = findViewById(R.id.ccBrightnessBar);
+        brightnessValue = findViewById(R.id.ccBrightnessValue);
+        brightnessIcon = findViewById(R.id.ccBrightnessIcon);
+        bindSliderFocus(cardBrightness, brightnessIcon, brightnessValue);
+        updateBrightnessCard();
 
-        // Bottom utility glass chips
-        findViewById(R.id.chipCustomize).setOnClickListener(v -> launchAndClose(
-                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS)));
-        findViewById(R.id.chipSysInfo).setOnClickListener(v -> showSystemInfoDialog());
-        findViewById(R.id.chipTvSettings).setOnClickListener(v -> launchAndClose(
-                SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
+        cardBrightness.setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
+        cardBrightness.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                if (canWriteSystemSettings()) {
+                    stepSystemBrightness(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 13 : -13);
+                } else {
+                    GlassToast.show(this, R.string.quick_brightness_hint);
+                    launchAndClose(SystemSettings.displayIntent(this));
+                }
+                return true;
+            }
+            return false;
+        });
 
-        // Smooth Apple tvOS right-edge drawer slide-in & fade
-        float shift = 72f * getResources().getDisplayMetrics().density;
+        // Bottom Dual Pills: Power & Settings
+        View btnPower = findViewById(R.id.btnPower);
+        View btnSettings = findViewById(R.id.btnSettingsCC);
+        bindPillFocus(btnPower, findViewById(R.id.btnPowerIcon), findViewById(R.id.btnPowerText));
+        bindPillFocus(btnSettings, findViewById(R.id.btnSettingsCCIcon), findViewById(R.id.btnSettingsCCText));
+
+        btnPower.setOnClickListener(v -> triggerPowerAction());
+        btnSettings.setOnClickListener(v -> showSettingsMenuDialog());
+
+        // Smooth right-edge slide-in & fade animation
+        float shift = 68f * getResources().getDisplayMetrics().density;
         panel.setAlpha(0f);
         panel.setTranslationX(getResources().getBoolean(R.bool.rtl_menu_bar) ? -shift : shift);
         panel.animate()
@@ -150,6 +213,61 @@ public final class QuickSettingsActivity extends Activity {
                 .start();
 
         tileWifi.requestFocus();
+    }
+
+    private void bindCircleFocus(View circle, ImageView icon, java.util.function.BooleanSupplier isActive) {
+        circle.setOnFocusChangeListener((v, hasFocus) -> {
+            v.animate().scaleX(hasFocus ? 1.09f : 1f).scaleY(hasFocus ? 1.09f : 1f).setDuration(140).start();
+            applyCircleTint(icon, hasFocus, isActive.getAsBoolean());
+        });
+        applyCircleTint(icon, circle.hasFocus(), isActive.getAsBoolean());
+    }
+
+    private void applyCircleTint(ImageView icon, boolean focused, boolean active) {
+        if (icon == null) return;
+        int color = active ? COLOR_ACTIVE_BLUE : (focused ? COLOR_DARK : COLOR_WHITE);
+        icon.setImageTintList(ColorStateList.valueOf(color));
+    }
+
+    private void bindCapsuleFocus(View row, ImageView icon, TextView title, TextView sub, ImageView chevron) {
+        row.setOnFocusChangeListener((v, hasFocus) -> {
+            v.animate().scaleX(hasFocus ? 1.02f : 1f).scaleY(hasFocus ? 1.02f : 1f).setDuration(120).start();
+            applyCapsuleColors(hasFocus, icon, title, sub, chevron);
+        });
+        applyCapsuleColors(row.hasFocus(), icon, title, sub, chevron);
+    }
+
+    private void applyCapsuleColors(boolean focused, ImageView icon, TextView title, TextView sub, ImageView chevron) {
+        int primary = focused ? COLOR_DARK : COLOR_WHITE;
+        int secondary = focused ? COLOR_DARK_SUB : COLOR_SUB;
+        if (icon != null) icon.setImageTintList(ColorStateList.valueOf(primary));
+        if (title != null) title.setTextColor(primary);
+        if (sub != null) sub.setTextColor(secondary);
+        if (chevron != null) chevron.setImageTintList(ColorStateList.valueOf(secondary));
+    }
+
+    private void bindSliderFocus(View row, ImageView icon, TextView value) {
+        row.setOnFocusChangeListener((v, hasFocus) -> {
+            v.animate().scaleX(hasFocus ? 1.02f : 1f).scaleY(hasFocus ? 1.02f : 1f).setDuration(120).start();
+            int c = hasFocus ? COLOR_DARK : COLOR_WHITE;
+            if (icon != null) icon.setImageTintList(ColorStateList.valueOf(c));
+            if (value != null) value.setTextColor(hasFocus ? COLOR_DARK : COLOR_SUB);
+        });
+        int c = row.hasFocus() ? COLOR_DARK : COLOR_WHITE;
+        if (icon != null) icon.setImageTintList(ColorStateList.valueOf(c));
+        if (value != null) value.setTextColor(row.hasFocus() ? COLOR_DARK : COLOR_SUB);
+    }
+
+    private void bindPillFocus(View pill, ImageView icon, TextView text) {
+        pill.setOnFocusChangeListener((v, hasFocus) -> {
+            v.animate().scaleX(hasFocus ? 1.04f : 1f).scaleY(hasFocus ? 1.04f : 1f).setDuration(120).start();
+            int c = hasFocus ? COLOR_DARK : COLOR_WHITE;
+            if (icon != null) icon.setImageTintList(ColorStateList.valueOf(c));
+            if (text != null) text.setTextColor(c);
+        });
+        int c = pill.hasFocus() ? COLOR_DARK : COLOR_WHITE;
+        if (icon != null) icon.setImageTintList(ColorStateList.valueOf(c));
+        if (text != null) text.setTextColor(c);
     }
 
     @Override
@@ -223,6 +341,67 @@ public final class QuickSettingsActivity extends Activity {
         closeSmoothly();
     }
 
+    private void triggerPowerAction() {
+        if (HomeKeyService.running != null) {
+            closeSmoothly();
+            HomeKeyService.openPowerMenu();
+        } else {
+            // Honest fallback when Accessibility helper isn't bound: open native TV Settings.
+            launchAndClose(SystemSettings.intent(this, Settings.ACTION_SETTINGS));
+        }
+    }
+
+    private void showSettingsMenuDialog() {
+        String[] items = {
+                getString(R.string.launcher_settings),
+                getString(R.string.quick_system_info),
+                getString(R.string.quick_apps),
+                getString(R.string.tv_settings)
+        };
+        openDialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.settings)
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        launchAndClose(new Intent(this, MainActivity.class)
+                                .setAction(MainActivity.ACTION_LAUNCHER_SETTINGS));
+                    } else if (which == 1) {
+                        showSystemInfoDialog();
+                    } else if (which == 2) {
+                        launchAndClose(SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+                    } else {
+                        launchAndClose(SystemSettings.intent(this, Settings.ACTION_SETTINGS));
+                    }
+                })
+                .setOnDismissListener(d -> openDialog = null)
+                .show();
+    }
+
+    private boolean canWriteSystemSettings() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.System.canWrite(this);
+    }
+
+    private void stepSystemBrightness(int delta) {
+        try {
+            int cur = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 102);
+            int next = Math.max(10, Math.min(255, cur + delta));
+            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, next);
+            updateBrightnessCard();
+        } catch (SecurityException ignored) {
+            launchAndClose(SystemSettings.displayIntent(this));
+        }
+    }
+
+    private void updateBrightnessCard() {
+        if (brightnessBar == null || brightnessValue == null) return;
+        int cur = 102;
+        try {
+            cur = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 102);
+        } catch (RuntimeException ignored) {}
+        int pct = Math.max(0, Math.min(100, Math.round(cur * 100f / 255f)));
+        brightnessBar.setProgress(pct);
+        brightnessValue.setText(canWriteSystemSettings() ? (pct + "%") : "TV ›");
+    }
+
     private void updateVolumeCard() {
         if (audio == null || volumeBar == null) return;
         int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
@@ -230,22 +409,25 @@ public final class QuickSettingsActivity extends Activity {
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC) || cur == 0;
         int pct = Math.round(cur * 100f / max);
         volumeBar.setProgress(muted ? 0 : pct);
-        volumeValue.setText(muted ? getString(R.string.quick_muted) : pct + "%");
+        volumeValue.setText(muted ? "0%" : pct + "%");
         volumeIcon.setImageResource(muted ? R.drawable.ic_volume_mute : R.drawable.ic_volume);
     }
 
     @SuppressWarnings("deprecation")
-    private void updateNetworkTile() {
+    private void updateNetworkTile(View tileWifi, ImageView icon) {
         TextView status = findViewById(R.id.tileWifiStatus);
-        ImageView icon = findViewById(R.id.tileWifiIcon);
+        wifiConnected = false;
         try {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             Network active = cm != null ? cm.getActiveNetwork() : null;
             NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
             if (caps == null) {
                 status.setText(R.string.offline);
+                tileWifi.setSelected(false);
                 return;
             }
+            wifiConnected = true;
+            tileWifi.setSelected(true);
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
                 icon.setImageResource(R.drawable.ic_ethernet);
                 status.setText(R.string.ethernet);
@@ -269,25 +451,28 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void updateBluetoothTile(View tileBt) {
+    private void updateBluetoothTile(View tileBt, ImageView icon) {
         TextView status = findViewById(R.id.tileBtStatus);
+        btOn = false;
         Intent btIntent = SystemSettings.bluetoothIntent(this);
         if (btIntent == null) {
             status.setText(R.string.not_available);
             tileBt.setAlpha(0.55f);
+            tileBt.setSelected(false);
             return;
         }
         tileBt.setAlpha(1f);
         try {
             BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
             if (adapter == null) {
-                status.setText(R.string.manage_devices);
+                status.setText(R.string.quick_bluetooth);
             } else {
-                status.setText(adapter.isEnabled() ? R.string.quick_bluetooth_on : R.string.quick_bluetooth_off);
+                btOn = adapter.isEnabled();
+                tileBt.setSelected(btOn);
+                status.setText(btOn ? R.string.quick_bluetooth_on : R.string.quick_bluetooth_off);
             }
         } catch (SecurityException ignored) {
-            // Android 12+ restricts reading adapter state without BLUETOOTH_CONNECT; opening native screen works directly.
-            status.setText(R.string.manage_devices);
+            status.setText(R.string.quick_bluetooth);
         }
     }
 

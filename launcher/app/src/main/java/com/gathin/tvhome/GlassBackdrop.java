@@ -13,8 +13,8 @@ import android.view.WindowManager;
  * and gracefully falls back to a crisp dark translucent scrim on API 26–30 with zero CPU blur cost.
  */
 final class GlassBackdrop {
-    private static final int DEFAULT_BLUR_PX = 28;
-    private static final int WINDOW_BLUR_PX = 42;
+    private static final int DEFAULT_BLUR_PX = 30;
+    private static final int WINDOW_BLUR_PX = 56;
 
     private GlassBackdrop() {}
 
