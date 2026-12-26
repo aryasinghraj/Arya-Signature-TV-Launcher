@@ -21,3 +21,14 @@ bench-results/
 *.aab
 launcher/hs_err_pid*.log
 launcher/replay_pid*.log
+
+# Security: signing keystores, credentials, local env files, and per-TV audit dumps never enter git.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+secrets.*
+device-audit*.txt

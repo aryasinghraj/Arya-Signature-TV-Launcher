@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "project": "Arya Signature TV Launcher",
+  "package_id": "com.arya.tvhome",
+  "protected_packages": [
+    "com.gathin.tvhome",
+    "com.google.android.apps.tv.launcherx",
+    "com.tcl.browser",
+    "com.tcl.channelplus",
+    "com.tcl.tv",
+    "com.tcl.tvinput",
+    "com.google.android.youtube.tv"
+  ],
+  "defaults": {
+    "control_center_width_fraction": 0.304,
+    "control_center_min_width_dp": 264,
+    "control_center_max_width_dp": 320,
+    "ambient_timeout_minutes": 5,
+    "deep_idle_sleep_minutes": 10,
+    "wallpaper_dim": 10,
+    "default_wallpaper_asset": "assets/default_wallpaper.jpg",
+    "branding_text": "MADE BY ARYA",
+    "footer_text": "DESIGNED BY ARYA · TV OS",
+    "hardware_blur_min_api": 31,
+    "native_standby_min_api": 28,
+    "require_user_approval_before_install": true
+  },
+  "profiles": [
+    {
+      "id": "tcl_g10_rtd6748_api34",
+      "family": "TCL",
+      "match": {
+        "manufacturer": "TCL",
+        "model": "Smart TV",
+        "device": "G10",
+        "platform": "rtd6748",
+        "sdk_int": 34
+      },
+      "display": {
+        "physical_resolution": "3840x2160",
+        "ui_override_resolution": "1920x1080",
+        "density_dpi": 320,
+        "viewport_dp": "960x540",
+        "control_center_width_dp": 292
+      },
+      "capabilities": {
+        "hardware_blur": true,
+        "bluetooth_settings_action": "com.android.tv.settings.ACCESSORIES_CONNECTED_DEVICES",
+        "bluetooth_resolved_component": "com.android.tv.settings/com.tcl.settings.accessories.AccessoriesActivity",
+        "direct_brightness_write": false,
+        "brightness_fallback": "open_tv_picture_settings",
+        "native_standby_via_accessibility": true,
+        "power_dialog_via_accessibility": true
+      },
+      "remote": {
+        "name": "BT_RC833A_B4 Consumer Control",
+        "key_layout": "Vendor_0417_Product_0304.kl",
+        "settings_key_keycodes": [83],
+        "verified_native_shortcuts": {
+          "netflix": 4062,
+          "youtube": 190,
+          "prime_video": 4099,
+          "sony_liv": 4166,
+          "web_tcl_browser": 4159,
+          "live_tv": 4001,
+          "subtitle": 175
+        },
+        "app_keys": [],
+        "stock_home_redirect": "com.google.android.apps.tv.launcherx",
+        "notes": "Keep launcherx enabled to preserve Google Assistant and global streaming shortcuts."
+      },
+      "theme_config_file": "themes/arya-signature/config.json"
+    },
+    {
+      "id": "generic_android_tv_template",
+      "family": "GENERIC_ANDROID_TV",
+      "match": {
+        "manufacturer": "*",
+        "model": "*",
+        "device": "*",
+        "sdk_int_min": 26
+      },
+      "display": {
+        "physical_resolution": "auto",
+        "ui_override_resolution": "auto",
+        "density_dpi": "auto",
+        "control_center_width_dp": "auto (30.4% clamped 264-320dp)"
+      },
+      "capabilities": {
+        "hardware_blur": "auto (API >= 31 uses RenderEffect; API 26-30 scrim fallback)",
+        "bluetooth_settings_fallbacks": [
+          "com.android.tv.settings.ACCESSORIES_CONNECTED_DEVICES",
+          "android.settings.BLUETOOTH_SETTINGS",
+          "com.android.tv.settings/com.tcl.settings.accessories.AccessoriesActivity",
+          "com.android.tv.settings/com.android.tv.settings.accessories.AccessoriesActivity"
+        ],
+        "sound_settings_fallbacks": [
+          "android.settings.SOUND_SETTINGS",
+          "com.tcl.settings/com.tcl.settings.SoundActivity",
+          "com.xiaomi.mitv.settings/com.xiaomi.mitv.settings.sound.SoundActivity",
+          "com.sony.dtv.settings/com.sony.dtv.settings.SoundActivity",
+          "com.android.tv.settings/com.android.tv.settings.device.sound.SoundActivity"
+        ],
+        "display_settings_fallbacks": [
+          "android.settings.DISPLAY_SETTINGS",
+          "com.xiaomi.mitv.settings/com.xiaomi.mitv.settings.picture.PictureActivity",
+          "com.tcl.settings/com.tcl.settings.PictureActivity",
+          "com.sony.dtv.settings/com.sony.dtv.settings.PictureActivity",
+          "com.hisense.tv.settings/com.hisense.tv.settings.PictureActivity",
+          "com.android.tv.settings/com.android.tv.settings.device.display.DisplayActivity"
+        ],
+        "direct_brightness_write": "auto (Settings.System.canWrite)",
+        "native_standby_via_accessibility": "auto (API >= 28 + HomeKeyService bound)"
+      },
+      "remote": {
+        "settings_key_keycodes": [176],
+        "app_keys": [],
+        "stock_home_redirect": "",
+        "notes": "Verify actual remote keycodes via read-only ADB getevent/logcat before adding device-specific mappings."
+      }
+    }
+  ]
+}
