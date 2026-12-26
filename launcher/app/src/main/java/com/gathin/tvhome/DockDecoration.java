@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -11,40 +12,33 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-/** Draws the tvOS style lighter band behind the first (dock) row and adds a gap below it. */
+/**
+ * Draws the refined translucent Apple tvOS Liquid Glass floating dock behind the first (dock) row.
+ * Lets wallpaper colors and cosmic details show softly through while keeping app icons sharp,
+ * plus subtle pagination dots and a minimal down chevron hinting at more apps below.
+ */
 public class DockDecoration extends RecyclerView.ItemDecoration {
 
     private final int dockSize;
     private final float density;
     private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mist = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint topHighlight = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dotActive = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dotDim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint chevron = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path chevronPath = new Path();
     private final RectF rect = new RectF();
 
-    /** Extra band below the tiles for their names (always_show_names), in px. */
     private final float namesRoom;
-    /** Light glass like the top bar's pills (config.xml dock_glass): a white tint that fades downwards. */
     private final boolean lightGlass;
-    /** Padding all round the tiles equal to the gap between them (config.xml dock_even_padding). */
     private final boolean evenPadding;
-    /** The band's top and bottom the glass gradient was made for; it is remade when they move. */
     private float shaderTop = Float.NaN, shaderBottom = Float.NaN;
-    /** Draw the band and its edge (config.xml dock_band); false leaves the tiles floating on the wallpaper. */
     private final boolean bandVisible;
-    /** single_row: the tiles after the dock share its row, so they take the same offsets to stay level with it. */
     private final boolean singleRow;
-    /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
     private final boolean bandAll;
 
-    /**
-     * @param translucent the cinematic shelf's band: the artwork and the glow show through it.
-     * @param names       the dock tiles show their names, so the band reaches down over them.
-     * @param opacity     the plain band's opacity in percent (dock_opacity), so a wallpaper can show through it.
-     * @param lightGlass  a light frosted band like the pills, for a sky or wallpaper behind it.
-     * @param evenPadding the band's padding is the gap between the tiles on all four sides (dock_even_padding).
-     * @param bandVisible false skips the band and its edge, so the tiles float on the wallpaper (dock_band).
-     * @param singleRow   every app sits in the dock's row (single_row); the band covers the dock apps only, unless bandAll.
-     * @param bandAll     with singleRow, the band runs behind every app in the row (dock_band_all).
-     */
     DockDecoration(int dockSize, float density, boolean translucent, boolean names, int opacity, boolean lightGlass,
                    boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll) {
         this.dockSize = dockSize;
@@ -55,21 +49,29 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         this.lightGlass = lightGlass;
         this.evenPadding = evenPadding;
         this.bandVisible = bandVisible;
-        band.setColor(translucent ? 0x8C121014 : (Math.round(opacity * 2.55f) << 24) | 0x141416);
+        // Translucent base tint so golden/bright wallpaper details soften gently instead of boxing out.
+        int baseAlpha = lightGlass ? 0x24 : Math.max(0x18, Math.min(0x8C, Math.round(opacity * 1.4f)));
+        band.setColor((baseAlpha << 24) | 0x10131C);
+        mist.setColor(0x160B0E17);
         edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(density);
-        edge.setColor(lightGlass ? 0x38FFFFFF : translucent ? 0x26FFFFFF : 0x1FFFFFFF);
+        edge.setStrokeWidth(1.1f * density);
+        edge.setColor(lightGlass ? 0x4DFFFFFF : translucent ? 0x2EFFFFFF : 0x26FFFFFF);
+        topHighlight.setStyle(Paint.Style.STROKE);
+        topHighlight.setStrokeWidth(1.2f * density);
+        topHighlight.setColor(0x66FFFFFF);
+        dotActive.setColor(0xCCFFFFFF);
+        dotDim.setColor(0x4DFFFFFF);
+        chevron.setStyle(Paint.Style.STROKE);
+        chevron.setStrokeWidth(1.8f * density);
+        chevron.setStrokeCap(Paint.Cap.ROUND);
+        chevron.setStrokeJoin(Paint.Join.ROUND);
+        chevron.setColor(0x66FFFFFF);
     }
 
-    /** Concentric corners: the band's radius is the tiles' radius plus the band's padding around them. */
     static float radiusPx(float tileRadiusPx, float paddingPx) {
         return tileRadiusPx + paddingPx;
     }
 
-    /**
-     * The band's padding on every side for dock_even_padding: the gap between two dock tiles (a cell minus its tile, as
-     * AppAdapter.tileWidthPx lays them out), capped by the room the grid leaves at its edges.
-     */
     static float evenPaddingPx(int innerWidthPx, int columns, int tileWidthPx, float roomPx) {
         float gap = columns > 0 ? innerWidthPx / (float) columns - tileWidthPx : 0f;
         return Math.max(0f, Math.min(gap, roomPx));
@@ -81,7 +83,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         int pos = parent.getChildAdapterPosition(view);
         if (pos >= 0 && (singleRow || pos < dockSize)) {
             outRect.top = (int) (6 * density);
-            outRect.bottom = (int) (12 * density);
+            outRect.bottom = (int) (18 * density);
         }
     }
 
@@ -111,43 +113,64 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         }
         if (!any) return;
         float pad = 14 * density;
-        // The band can only draw inside the grid, and the first and last dock tiles sit 12dp in from its
-        // edges: a full 14dp at the sides sliced the rounded ends flat (#454). Keep the sides, with the
-        // 1dp edge line, inside the grid; the top and bottom have room.
-        // 22dp at the sides (the grid's 10dp padding makes room): a focused first or last tile grows about 7dp
-        // outwards and still keeps about the band's top margin from its rounded end.
         float sidePad = 22 * density;
         float side = Math.max(0f, Math.min(sidePad, Math.min(rect.left, parent.getWidth() - rect.right) - density));
         float radius = AppAdapter.cornerRadius(cardWidth, density);
         if (evenPadding) {
-            // The same padding on all four sides, so the band's corners are concentric with the tiles' everywhere.
             int inner = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
-            // A single row's tiles can run off the screen, so only its top limits the padding; its ends are clamped below.
             float room = (singleRow ? rect.top : Math.min(rect.top, Math.min(rect.left, parent.getWidth() - rect.right))) - density;
             float even = evenPaddingPx(inner, dockSize, cardWidth, room);
             rect.inset(-even, -even);
             radius = radiusPx(radius, even);
         } else {
-            // dock_even_padding off: the band as before, with its fixed 26 dp corners.
             rect.inset(singleRow ? -sidePad : -side, -pad);
             radius = 26 * density;
         }
         if (singleRow) {
-            // Tiles past the screen's edge: the band stops at the grid's edge with its rounded end instead of being
-            // sliced square there.
             rect.left = Math.max(rect.left, density);
             rect.right = Math.min(rect.right, parent.getWidth() - density);
         }
-        rect.bottom += namesRoom;
+        rect.bottom += namesRoom + (6f * density);
+
+        // Soft ultra-translucent Liquid Glass vertical sheen (never solid or opaque).
         if (lightGlass && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
-            // Refined Apple tvOS 26 Liquid Glass dock band: crisp frosted sheen with deep subtle base.
-            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x33FFFFFF, 0x10FFFFFF,
+            band.setShader(new LinearGradient(
+                    0, rect.top, 0, rect.bottom,
+                    new int[]{0x2EFFFFFF, 0x16FFFFFF, 0x0E0E131D, 0x1AFFFFFF},
+                    new float[]{0f, 0.35f, 0.78f, 1f},
                     Shader.TileMode.CLAMP));
-            edge.setColor(0x47FFFFFF);
+            edge.setColor(0x52FFFFFF);
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
         }
+
+        // Subtle cool frost layer + luminous translucent glass gradient + hairline rim
+        c.drawRoundRect(rect, radius, radius, mist);
         c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);
+
+        // Delicate specular highlight along top straight edge
+        float insetX = Math.min(radius, rect.width() * 0.25f);
+        c.drawLine(rect.left + insetX, rect.top + 0.6f * density,
+                rect.right - insetX, rect.top + 0.6f * density, topHighlight);
+
+        // Subtle reference-inspired pagination dots + tiny chevron if more apps sit below the dock
+        int totalItems = parent.getAdapter() != null ? parent.getAdapter().getItemCount() : 0;
+        if (!singleRow && totalItems > dockSize) {
+            float cx = rect.centerX();
+            float dotY = rect.bottom - 7.5f * density;
+            float dotR = 2.4f * density;
+            c.drawCircle(cx - 5f * density, dotY, dotR, dotActive);
+            c.drawCircle(cx + 5f * density, dotY, dotR, dotDim);
+
+            float chY = rect.bottom + 9f * density;
+            if (chY + 6f * density < parent.getHeight()) {
+                chevronPath.reset();
+                chevronPath.moveTo(cx - 8f * density, chY - 3f * density);
+                chevronPath.lineTo(cx, chY + 2.5f * density);
+                chevronPath.lineTo(cx + 8f * density, chY - 3f * density);
+                c.drawPath(chevronPath, chevron);
+            }
+        }
     }
 }

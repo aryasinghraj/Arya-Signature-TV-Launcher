@@ -66,6 +66,8 @@ public final class QuickSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Ensure IDENTICAL Liquid Glass blur whether launched from on-screen Settings pill or remote Gear key!
+        MainActivity.setBackdropBlurred(true);
         GlassBackdrop.applyWindowBlur(this);
         setContentView(R.layout.activity_quick_settings);
         panel = findViewById(R.id.panel);
@@ -315,6 +317,7 @@ public final class QuickSettingsActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (openDialog != null && openDialog.isShowing()) return;
+        MainActivity.setBackdropBlurred(false);
         if (!closing) {
             finish();
             overridePendingTransition(0, android.R.anim.fade_out);
@@ -323,6 +326,7 @@ public final class QuickSettingsActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        MainActivity.setBackdropBlurred(false);
         if (openDialog != null) {
             openDialog.dismiss();
             openDialog = null;
@@ -333,6 +337,7 @@ public final class QuickSettingsActivity extends Activity {
     private void closeSmoothly() {
         if (closing) return;
         closing = true;
+        MainActivity.setBackdropBlurred(false);
         float shift = 60f * getResources().getDisplayMetrics().density;
         panel.animate()
                 .alpha(0f)

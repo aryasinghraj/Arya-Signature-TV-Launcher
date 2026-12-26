@@ -150,6 +150,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     };
     private TextView brandBadge;
     private int consistentAccent;
+    private static java.lang.ref.WeakReference<MainActivity> activeInstance;
+
+    /** Keeps Control Center backdrop blur 100% identical whether opened from Home icon or remote Gear key. */
+    static void setBackdropBlurred(boolean blurred) {
+        MainActivity m = activeInstance != null ? activeInstance.get() : null;
+        if (m == null || m.isFinishing() || m.root == null) return;
+        m.runOnUiThread(() -> {
+            if (m.root != null) GlassBackdrop.blurView(m.root, blurred);
+        });
+    }
+
     private DepthEffect depthEffect;
     private ImageView depthOverlay;
     private String liveTvAction;
@@ -503,6 +514,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         density = getResources().getDisplayMetrics().density;
+        activeInstance = new java.lang.ref.WeakReference<>(this);
+        // Extract bundled Krishna default wallpaper once on fresh installs (never overwrites user picks).
+        DefaultWallpaper.ensureInstalled(this);
         // Portable first-run compatibility check (writes device-audit.txt once per TV/display profile).
         DeviceProfile.runFirstRunAuditIfNeeded(this);
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
@@ -1235,6 +1249,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (showStats) startStats();
         if (gameDay != null) gameDay.start();
         sky.update();
+        GlassBackdrop.blurView(root, false);
         wallpaperPlayer.start();
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
@@ -1534,6 +1549,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 Intent settings = settingsKeyPanel ? new Intent(this, QuickSettingsActivity.class)
                         : systemIntent(Settings.ACTION_SETTINGS);
+                if (settingsKeyPanel) GlassBackdrop.blurView(root, true);
                 // settings_key_clear_task, as in HomeKeyService: Back from Settings goes Home, not to a vendor page.
                 if (settingsKeyClearTask && !settingsKeyPanel) settings.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 open(settings);

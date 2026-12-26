@@ -5,17 +5,17 @@
     android:layout_height="match_parent"
     android:background="#FF000000">
 
-    <!-- Subtle top & bottom cinematic scrims: preserve wallpaper hues while keeping centered clock & glass dock razor-sharp. -->
+    <!-- Lightened top & bottom cinematic scrims: cosmic gold Lord Krishna wallpaper glows cleanly behind glass elements. -->
     <View
         android:layout_width="match_parent"
-        android:layout_height="240dp"
+        android:layout_height="200dp"
         android:layout_gravity="top"
         android:background="@drawable/home_top_scrim"
         android:importantForAccessibility="no" />
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="230dp"
+        android:layout_height="210dp"
         android:layout_gravity="bottom"
         android:background="@drawable/home_bottom_scrim"
         android:importantForAccessibility="no" />
@@ -137,91 +137,79 @@
         android:visibility="gone"
         android:importantForAccessibility="no" />
 
-    <!-- Centered iOS/tvOS Lock Screen-style Clock Header (BEHIND depthOverlay so suitable mountain peaks overlap the lower clock!). -->
+    <!-- Minimal top-left HOME indicator dot matching Home Screen reference (NO top tabs!). -->
     <LinearLayout
-        android:id="@+id/leftBlock"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="14dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="42dp"
+        android:layout_marginTop="24dp"
         android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:focusable="false">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/greeting"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:textColor="#CCFFFFFF"
-                android:textSize="10sp"
-                android:fontFamily="@string/font_medium"
-                android:letterSpacing="0.22"
-                android:textAllCaps="true"
-                android:shadowColor="#99000000"
-                android:shadowDx="0"
-                android:shadowDy="2"
-                android:shadowRadius="8" />
-
-            <TextView
-                android:id="@+id/brandBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:singleLine="true"
-                android:text="@string/made_by_arya"
-                android:textColor="#B8FFFFFF"
-                android:textSize="9.5sp"
-                android:fontFamily="@string/font_medium"
-                android:letterSpacing="0.24"
-                android:textAllCaps="true"
-                android:shadowColor="#99000000"
-                android:shadowDx="0"
-                android:shadowDy="2"
-                android:shadowRadius="8" />
-        </LinearLayout>
+        android:focusable="false"
+        android:importantForAccessibility="no">
 
         <TextView
-            android:id="@+id/shamsiDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:singleLine="true"
-            android:textColor="#E6FFFFFF"
-            android:textSize="13sp"
-            android:fontFamily="@string/font_regular"
-            android:visibility="gone" />
-
-        <TextClock
-            android:id="@+id/date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:singleLine="true"
-            android:format12Hour="@string/date_format_home"
-            android:format24Hour="@string/date_format_home"
-            android:textColor="#E6FFFFFF"
-            android:textSize="12sp"
+            android:text="@string/app_name"
+            android:textColor="#D9FFFFFF"
+            android:textSize="10.5sp"
             android:fontFamily="@string/font_medium"
-            android:letterSpacing="0.14"
+            android:letterSpacing="0.22"
             android:textAllCaps="true"
-            android:shadowColor="#A6000000"
+            android:shadowColor="#99000000"
             android:shadowDx="0"
             android:shadowDy="2"
-            android:shadowRadius="10"
+            android:shadowRadius="8"
+            android:includeFontPadding="false" />
+
+        <View
+            android:layout_width="5dp"
+            android:layout_height="5dp"
+            android:layout_marginTop="5dp"
+            android:background="@drawable/home_indicator_dot" />
+    </LinearLayout>
+
+    <!-- Centered Liquid Glass Clock Capsule matching uploaded_media_1798299165272.jpg!
+         Sits behind depthOverlay so mountain peaks still naturally overlap suitable wallpapers. -->
+    <LinearLayout
+        android:id="@+id/leftBlock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="26dp"
+        android:minWidth="276dp"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:background="@drawable/liquid_glass_clock_capsule"
+        android:paddingStart="38dp"
+        android:paddingEnd="38dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:focusable="false">
+
+        <TextView
+            android:id="@+id/greeting"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:textColor="#B8FFFFFF"
+            android:textSize="9sp"
+            android:fontFamily="@string/font_medium"
+            android:letterSpacing="0.22"
+            android:textAllCaps="true"
+            android:shadowColor="#80000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="6"
             android:includeFontPadding="false" />
 
         <LinearLayout
             android:id="@+id/clockRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
+            android:layout_marginTop="2dp"
             android:orientation="horizontal"
             android:gravity="center_horizontal"
             android:baselineAligned="true">
@@ -232,35 +220,35 @@
                 android:layout_height="wrap_content"
                 android:format12Hour="h:mm"
                 android:format24Hour="HH:mm"
-                android:textColor="#F7FFFFFF"
-                android:textSize="88sp"
-                android:fontFamily="@string/font_light"
-                android:letterSpacing="-0.04"
+                android:textColor="#FAFFFFFF"
+                android:textSize="68sp"
+                android:fontFamily="@string/font_regular"
+                android:letterSpacing="-0.03"
                 android:fontFeatureSettings="tnum"
-                android:shadowColor="#A6000000"
+                android:shadowColor="#8C000000"
                 android:shadowDx="0"
-                android:shadowDy="6"
-                android:shadowRadius="20"
+                android:shadowDy="4"
+                android:shadowRadius="16"
                 android:includeFontPadding="false" />
 
             <TextClock
                 android:id="@+id/ampm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
                 android:layout_gravity="bottom"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
                 android:format12Hour="a"
                 android:format24Hour=""
                 android:textColor="#D9FFFFFF"
-                android:textSize="16sp"
+                android:textSize="13sp"
                 android:fontFamily="@string/font_medium"
                 android:letterSpacing="0.06"
                 android:textAllCaps="true"
-                android:shadowColor="#99000000"
+                android:shadowColor="#80000000"
                 android:shadowDx="0"
                 android:shadowDy="2"
-                android:shadowRadius="8" />
+                android:shadowRadius="6" />
 
             <View
                 android:id="@+id/clockDivider"
@@ -270,13 +258,61 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/shamsiDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:singleLine="true"
+            android:textColor="#E6FFFFFF"
+            android:textSize="11sp"
+            android:fontFamily="@string/font_regular"
+            android:visibility="gone" />
+
+        <TextClock
+            android:id="@+id/date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:singleLine="true"
+            android:format12Hour="EEEE, MMMM d"
+            android:format24Hour="EEEE, MMMM d"
+            android:textColor="#E8FFFFFF"
+            android:textSize="11sp"
+            android:fontFamily="@string/font_medium"
+            android:letterSpacing="0.16"
+            android:textAllCaps="true"
+            android:shadowColor="#8C000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="8"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/brandBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:singleLine="true"
+            android:text="@string/made_by_arya"
+            android:textColor="#CCFFFFFF"
+            android:textSize="9.5sp"
+            android:fontFamily="@string/font_medium"
+            android:letterSpacing="0.22"
+            android:textAllCaps="true"
+            android:shadowColor="#80000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="6"
+            android:includeFontPadding="false" />
+
+        <TextView
             android:id="@+id/lunarDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:singleLine="true"
             android:textColor="#99FFFFFF"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:fontFamily="@string/font_regular"
             android:visibility="gone" />
 
@@ -287,14 +323,14 @@
             android:layout_marginTop="2dp"
             android:singleLine="true"
             android:textColor="#D9FFFFFF"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:fontFamily="@string/font_medium"
             android:focusable="false"
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Genuine iOS/tvOS Depth Effect foreground cutout: sits ABOVE the centered clock & BELOW pills/dock!
-         Automatically hidden on unsuitable/busy wallpapers (e.g. Spider-Man) with zero artifacts. -->
+    <!-- Genuine iOS/tvOS Depth Effect foreground cutout: sits above clock capsule & below pills/dock!
+         Gracefully hides with zero artifacts on unsuitable wallpapers (including golden eclipse halo). -->
     <ImageView
         android:id="@+id/depthOverlay"
         android:layout_width="match_parent"
@@ -303,7 +339,7 @@
         android:visibility="gone"
         android:importantForAccessibility="no" />
 
-    <!-- Top shelf: focused dock app name, positioned above the dock in code. -->
+    <!-- Top shelf: sleek compact focused app name so the cosmic wallpaper silhouette stays prominent. -->
     <LinearLayout
         android:id="@+id/hero"
         android:layout_width="wrap_content"
@@ -316,26 +352,26 @@
             android:id="@+id/heroName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFFFF"
-            android:textSize="44sp"
-            android:fontFamily="@string/font_light"
-            android:letterSpacing="-0.02"
+            android:textColor="#F0FFFFFF"
+            android:textSize="26sp"
+            android:fontFamily="@string/font_medium"
+            android:letterSpacing="-0.01"
             android:includeFontPadding="false"
             android:shadowColor="#B3000000"
             android:shadowDx="0"
-            android:shadowDy="3"
-            android:shadowRadius="12"
+            android:shadowDy="2"
+            android:shadowRadius="10"
             android:singleLine="true" />
 
         <TextView
             android:id="@+id/heroMeta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="6dp"
             android:singleLine="true"
             android:textColor="#B3FFFFFF"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:fontFamily="@string/font_light"
             android:visibility="gone" />
 
@@ -343,8 +379,8 @@
             android:id="@+id/heroDots"
             android:layout_width="wrap_content"
             android:layout_height="6dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal"
             android:visibility="gone" />
     </LinearLayout>
@@ -357,7 +393,7 @@
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Compact frosted action pills anchored cleanly in the top-right corner -->
+        <!-- Compact frosted action pills anchored cleanly in top-right corner -->
         <LinearLayout
             android:id="@+id/topButtons"
             android:layout_width="wrap_content"
@@ -447,13 +483,13 @@
                 android:nextFocusDown="@+id/grid" />
         </LinearLayout>
 
-        <!-- App dock & grid positioned below the centered hero clock -->
+        <!-- Translucent Liquid Glass app dock & grid below the cosmic silhouette -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_marginStart="56dp"
             android:layout_marginEnd="56dp"
-            android:layout_marginTop="142dp">
+            android:layout_marginTop="162dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/grid"

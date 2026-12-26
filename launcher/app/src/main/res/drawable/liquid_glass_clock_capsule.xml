@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating frosted Liquid Glass capsule around the centered Home clock, date & MADE BY ARYA
+     matching the uploaded Home Screen reference (uploaded_media_1798299165272.jpg). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer soft luminous glass halo -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#00000000" />
+            <stroke android:width="4dp" android:color="#1AFFFFFF" />
+            <corners android:radius="72dp" />
+        </shape>
+    </item>
+    <!-- Main translucent frosted glass capsule fill (lets cosmic gold wallpaper glow softly through) -->
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270"
+                android:startColor="#29FFFFFF"
+                android:centerColor="#14FFFFFF"
+                android:endColor="#1A0C0E16" />
+            <corners android:radius="68dp" />
+        </shape>
+    </item>
+    <!-- Crisp inner hairline rim -->
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1.2dp" android:color="#5EFFFFFF" />
+            <corners android:radius="68dp" />
+        </shape>
+    </item>
+    <!-- Inner subtle inset bevel highlight -->
+    <item android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="0.7dp" android:color="#2EFFFFFF" />
+            <corners android:radius="64dp" />
+        </shape>
+    </item>
+</layer-list>
