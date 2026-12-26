@@ -68,6 +68,9 @@ final class SystemSettings {
                 new ComponentName(TV_SETTINGS_PKG, "com.xiaomi.mitv.settings.picture.PictureActivity"),
                 new ComponentName("com.tcl.settings", "com.tcl.settings.PictureActivity"),
                 new ComponentName("com.tcl.settings", "com.tcl.settings.ui.PictureActivity"),
+                new ComponentName("com.sony.dtv.settings", "com.sony.dtv.settings.PictureActivity"),
+                new ComponentName("com.hisense.tv.settings", "com.hisense.tv.settings.PictureActivity"),
+                new ComponentName(TV_SETTINGS_PKG, "com.android.tv.settings.device.display.DisplayActivity"),
         };
         for (ComponentName cn : candidates) {
             Intent resolved = exportedComponent(pm, cn);
@@ -85,6 +88,9 @@ final class SystemSettings {
         ComponentName[] candidates = {
                 new ComponentName("com.tcl.settings", "com.tcl.settings.SoundActivity"),
                 new ComponentName("com.tcl.settings", "com.tcl.settings.ui.SoundActivity"),
+                new ComponentName("com.xiaomi.mitv.settings", "com.xiaomi.mitv.settings.sound.SoundActivity"),
+                new ComponentName("com.sony.dtv.settings", "com.sony.dtv.settings.SoundActivity"),
+                new ComponentName(TV_SETTINGS_PKG, "com.android.tv.settings.device.sound.SoundActivity"),
         };
         for (ComponentName cn : candidates) {
             Intent found = exportedComponent(pm, cn);

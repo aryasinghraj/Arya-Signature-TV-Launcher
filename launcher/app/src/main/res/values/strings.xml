@@ -239,4 +239,7 @@
     <string name="cc_display_row">Display &amp; Picture</string>
     <string name="cc_display_subtitle">Picture &amp; backlight</string>
     <string name="cc_brightness_tv_hint">TV Picture</string>
+    <string name="cc_customize">Customize</string>
+    <string name="cc_customize_sub">Wallpaper, clock &amp; look</string>
+    <string name="device_audit_title">Device Compatibility Audit</string>
 </resources>

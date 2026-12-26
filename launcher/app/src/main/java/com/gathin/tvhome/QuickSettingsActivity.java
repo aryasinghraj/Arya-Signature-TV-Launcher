@@ -69,14 +69,21 @@ public final class QuickSettingsActivity extends Activity {
         GlassBackdrop.applyWindowBlur(this);
         setContentView(R.layout.activity_quick_settings);
         panel = findViewById(R.id.panel);
+        // Adapt panel width & margins proportionally to ANY TV screen size/DPI (reference: 30.4% width).
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        FrameLayout.LayoutParams pos = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        pos.width = DeviceProfile.controlCenterWidthPx(dm.widthPixels, dm.density);
+        int sideMargin = DeviceProfile.controlCenterSideMarginPx(dm.widthPixels, dm.density);
+        int vertMargin = DeviceProfile.controlCenterVertMarginPx(dm.heightPixels, dm.density);
         if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
-            FrameLayout.LayoutParams pos = (FrameLayout.LayoutParams) panel.getLayoutParams();
             pos.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
-            int inset = pos.getMarginEnd();
             pos.setMarginEnd(0);
-            pos.setMargins(inset, pos.topMargin, 0, pos.bottomMargin);
-            panel.setLayoutParams(pos);
+            pos.setMargins(sideMargin, vertMargin, 0, vertMargin);
+        } else {
+            pos.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+            pos.setMargins(0, vertMargin, sideMargin, vertMargin);
         }
+        panel.setLayoutParams(pos);
 
         findViewById(R.id.scrim).setOnClickListener(v -> closeSmoothly());
 
@@ -118,10 +125,11 @@ public final class QuickSettingsActivity extends Activity {
         });
         tileAmbient.setOnClickListener(v -> launchAndClose(new Intent(this, ClockActivity.class)));
 
-        // 3 Capsule Action Rows
+        // 4 Capsule Action Rows (including dedicated Customize button)
         View tileSound = findViewById(R.id.tileSound);
         View tilePicture = findViewById(R.id.tilePicture);
         View tileSleep = findViewById(R.id.tileSleep);
+        View tileCustomize = findViewById(R.id.tileCustomize);
         sleepStatusView = findViewById(R.id.tileSleepStatus);
         sleepStatusView.setText(SleepManager.formatRemaining(this));
 
@@ -134,10 +142,15 @@ public final class QuickSettingsActivity extends Activity {
         bindCapsuleFocus(tileSleep, findViewById(R.id.tileSleepIcon),
                 findViewById(R.id.tileSleepLabel), sleepStatusView,
                 findViewById(R.id.tileSleepChevron));
+        bindCapsuleFocus(tileCustomize, findViewById(R.id.tileCustomizeIcon),
+                findViewById(R.id.tileCustomizeLabel), findViewById(R.id.tileCustomizeSub),
+                findViewById(R.id.tileCustomizeChevron));
 
         tileSound.setOnClickListener(v -> launchAndClose(SystemSettings.soundIntent(this)));
         tilePicture.setOnClickListener(v -> launchAndClose(SystemSettings.displayIntent(this)));
         tileSleep.setOnClickListener(v -> showSleepTimerDialog());
+        tileCustomize.setOnClickListener(v -> launchAndClose(
+                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS)));
 
         // Volume Slider (real AudioManager control)
         audio = getSystemService(AudioManager.class);
@@ -377,7 +390,7 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     private boolean canWriteSystemSettings() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.System.canWrite(this);
+        return DeviceProfile.canWriteSystemSettings(this);
     }
 
     private void stepSystemBrightness(int delta) {
@@ -502,7 +515,6 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     private void showSystemInfoDialog() {
-        DisplayMetrics dm = getResources().getDisplayMetrics();
         ActivityManager am = getSystemService(ActivityManager.class);
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         String ram = "—";
@@ -520,18 +532,12 @@ public final class QuickSettingsActivity extends Activity {
             storage = String.format(java.util.Locale.US, "%.1f / %.1f GB free", freeGb, totalGb);
         } catch (RuntimeException ignored) {}
 
-        String body = getString(R.string.sysinfo_model) + ": " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
-                + getString(R.string.sysinfo_android) + ": " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
-                + getString(R.string.sysinfo_resolution) + ": " + dm.widthPixels + " × " + dm.heightPixels + "\n"
+        String body = DeviceProfile.buildCompatibilityReport(this) + "\n"
                 + getString(R.string.sysinfo_ram) + ": " + ram + "\n"
-                + getString(R.string.sysinfo_storage) + ": " + storage + "\n"
-                + getString(R.string.sysinfo_blur) + ": " + getString(
-                        GlassBackdrop.supportsHardwareBlur() ? R.string.sysinfo_blur_hw : R.string.sysinfo_blur_fallback) + "\n"
-                + getString(R.string.sysinfo_standby) + ": " + getString(
-                        IdlePowerManager.canTriggerNativeStandby() ? R.string.standby_native : R.string.standby_dim_fallback);
+                + getString(R.string.sysinfo_storage) + ": " + storage;
 
         openDialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.sysinfo_title)
+                .setTitle(R.string.device_audit_title)
                 .setMessage(body)
                 .setPositiveButton(R.string.close, null)
                 .setOnDismissListener(d -> openDialog = null)

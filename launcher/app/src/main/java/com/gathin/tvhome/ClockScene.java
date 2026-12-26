@@ -35,11 +35,18 @@ import java.util.Set;
  */
 final class ClockScene {
 
-    private static final long MOVE_MS = 60_000L;
+    private static final long TICK_MS = 60_000L;
+    private static final int MICRO_SHIFT_EVERY_TICKS = 3;
     private static final int GLOW_STEPS = 16;
     private static final long GLOW_STEP_MS = 500L;
     /** Subtle dark neutral-cool Liquid Glass tones for Ambient fallback when no wallpaper is shown. */
     private static final int[] PALETTE = {0xFF1F2B3D, 0xFF1A222E, 0xFF232530, 0xFF182428};
+    /** Imperceptible integer-pixel anti-burn-in ring (max ±2 physical px; clock always looks dead-center & crisp). */
+    private static final int[][] MICRO_OFFSETS_PX = {
+            {0, 0}, {1, 0}, {2, 1}, {1, 2}, {0, 2}, {-1, 2}, {-2, 1}, {-1, 0}, {-1, -1}, {0, -2}, {1, -1}
+    };
+    private int tickCount;
+    private int shiftIndex;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
@@ -71,11 +78,14 @@ final class ClockScene {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            moveClock();
+            tickCount++;
+            if (tickCount % MICRO_SHIFT_EVERY_TICKS == 0) {
+                applyMicroPixelShift();
+            }
             shiftGlow();
             advanceWallpaper();
             updateSleepStatus();
-            handler.postDelayed(this, MOVE_MS);
+            handler.postDelayed(this, TICK_MS);
         }
     };
 
@@ -97,14 +107,15 @@ final class ClockScene {
     }
 
     void start() {
-        content.setAlpha(0f);
-        content.post(() -> {
-            placeClock();
-            content.animate().alpha(1f).setDuration(1200).start();
-        });
+        tickCount = 0;
+        shiftIndex = 0;
+        content.setAlpha(1f);
+        content.setTranslationX(0f);
+        content.setTranslationY(0f);
+        centerGlow();
         updateSleepStatus();
         handler.removeCallbacks(tick);
-        handler.postDelayed(tick, MOVE_MS);
+        handler.postDelayed(tick, TICK_MS);
         clockRefresh.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
@@ -256,7 +267,7 @@ final class ClockScene {
 
     private void advanceWallpaper() {
         if (rotation == null || rotationMs <= 0 || rotation.size() < 2) return;
-        shownMs += MOVE_MS;
+        shownMs += TICK_MS;
         if (shownMs < rotationMs) return;
         shownMs = 0;
         File next = WallpaperRotation.pick(playable(), wallpaperFile.getName(), order, random);
@@ -274,25 +285,16 @@ final class ClockScene {
                 WallpaperMood.timeOfDay(now.getHour() * 60 + now.getMinute(), sun[0], sun[1]));
     }
 
-    private void moveClock() {
-        content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
-            placeClock();
-            content.animate().alpha(1f).setDuration(1200).withLayer().start();
-        }).start();
+    /** Silent integer-pixel micro-shift (±2px max) — zero fade, zero blur, zero visible drift. */
+    private void applyMicroPixelShift() {
+        shiftIndex = (shiftIndex + 1) % MICRO_OFFSETS_PX.length;
+        int[] off = MICRO_OFFSETS_PX[shiftIndex];
+        content.setTranslationX(off[0]);
+        content.setTranslationY(off[1]);
     }
 
-    private void placeClock() {
-        View parent = (View) content.getParent();
-        int maxX = Math.max(0, parent.getWidth() - content.getWidth());
-        int maxY = Math.max(0, parent.getHeight() - content.getHeight());
-        float x = maxX * (0.14f + 0.72f * random.nextFloat());
-        float y = maxY * (0.14f + 0.72f * random.nextFloat());
-        content.setX(x);
-        content.setY(y);
-        if (parent.getWidth() > 0 && parent.getHeight() > 0) {
-            glow.setGradientCenter((x + content.getWidth() / 2f) / parent.getWidth(),
-                    (y + content.getHeight() / 2f) / parent.getHeight());
-        }
+    private void centerGlow() {
+        glow.setGradientCenter(0.5f, 0.5f);
     }
 
     private void shiftGlow() {
